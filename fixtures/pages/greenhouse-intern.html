@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Synthetic fixture modeled on the job-boards.greenhouse.io layout. Fictional company. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Application for Software Engineering Intern, Summer 2027 at Northwind Robotics</title>
+  <link rel="canonical" href="https://job-boards.greenhouse.io/northwindrobotics/jobs/4810021">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    "title": "Software Engineering Intern, Summer 2027",
+    "hiringOrganization": { "@type": "Organization", "name": "Northwind Robotics" },
+    "jobLocation": { "@type": "Place", "address": { "addressLocality": "Boston", "addressRegion": "MA", "addressCountry": "US" } },
+    "employmentType": "INTERN",
+    "datePosted": "2026-10-01",
+    "description": "&lt;p&gt;Northwind builds warehouse robots.&lt;/p&gt;"
+  }
+  </script>
+</head>
+<body>
+  <div class="job-post">
+    <div class="job__header">
+      <div class="job__title"><h1 class="section-header">Software Engineering Intern, Summer 2027</h1></div>
+      <div class="job__location">Boston, MA (Hybrid)</div>
+    </div>
+    <div class="job__description body">
+      <p><strong>About the role</strong></p>
+      <p>Join the Fleet Software team for a 12-week internship starting in June 2027. You will ship production code that coordinates hundreds of robots. This is a hybrid role with three days per week on-site in Boston.</p>
+      <p><strong>What you'll do</strong></p>
+      <ul>
+        <li>Build services in Python and Go that schedule robot tasks</li>
+        <li>Write unit tests and participate in code reviews</li>
+        <li>Present your project to engineering leadership at the end of the summer</li>
+      </ul>
+      <p><strong>Requirements</strong></p>
+      <ul>
+        <li>Currently pursuing a Bachelor's or Master's degree in Computer Science, Computer Engineering, or a related field</li>
+        <li>Expected graduation between December 2027 and June 2028</li>
+        <li>Minimum cumulative GPA of 3.0/4.0</li>
+        <li>Experience with Python, Java, or C++ through coursework or projects</li>
+        <li>Familiarity with Git and Linux</li>
+      </ul>
+      <p><strong>Preferred qualifications</strong></p>
+      <ul>
+        <li>Experience with Docker or Kubernetes</li>
+        <li>Coursework in distributed systems or robotics</li>
+      </ul>
+      <p><strong>Compensation</strong></p>
+      <p>The hourly rate for this internship is $45 - $52 per hour.</p>
+      <p><strong>Work authorization</strong></p>
+      <p>Candidates must be currently authorized to work in the United States. Northwind Robotics is unable to sponsor or take over sponsorship of an employment visa (for example, H-1B) now or in the future. This position is not eligible for CPT.</p>
+      <p><strong>How to apply</strong></p>
+      <p>Applications close on January 31, 2027. Please submit a resume and an unofficial transcript.</p>
+    </div>
+    <form id="application-form" class="application--form">
+      <input type="hidden" name="token" value="abc">
+      <div class="field"><label for="first_name">First Name*</label><input id="first_name" name="first_name" required value="Ada"></div>
+      <div class="field"><label for="email">Email*</label><input id="email" type="email" name="email" required></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" type="tel" name="phone"></div>
+      <div class="field">
+        <label for="resume">Resume/CV*</label>
+        <div class="file-upload" style="display:none"><input id="resume" type="file" name="resume" accept=".pdf,.doc,.docx" required></div>
+      </div>
+      <div class="field">
+        <label for="transcript">Unofficial Transcript*</label>
+        <div><input id="transcript" type="file" name="transcript" accept=".pdf" aria-required="true"></div>
+      </div>
+      <div class="field"><label for="cover_letter">Cover Letter</label><div><input id="cover_letter" type="file" name="cover_letter"></div></div>
+      <div class="field"><label for="linkedin">LinkedIn Profile</label><input id="linkedin" type="url" name="linkedin"></div>
+      <div class="field"><label for="github">GitHub or portfolio URL (optional)</label><input id="github" type="text" name="github"></div>
+      <div class="field">
+        <label for="q_auth">Are you legally authorized to work in the United States?*</label>
+        <select id="q_auth" name="q_auth" required><option value="">Select...</option><option>Yes</option><option>No</option></select>
+      </div>
+      <div class="field">
+        <label for="q_sponsor">Will you now or in the future require sponsorship for employment visa status (e.g., H-1B visa status)?*</label>
+        <select id="q_sponsor" name="q_sponsor" required><option value="">Select...</option><option>Yes</option><option>No</option></select>
+      </div>
+      <div class="field">
+        <label for="q_why">Why are you interested in Northwind Robotics?*</label>
+        <p class="description" id="q_why_hint">Maximum 250 words.</p>
+        <textarea id="q_why" name="q_why" aria-describedby="q_why_hint" required>I love robots.</textarea>
+      </div>
+      <div class="field"><label for="ssn">Social Security Number (last 4 digits)</label><input id="ssn" name="ssn"></div>
+      <div class="field" hidden><label for="hidden_q">Internal referral code</label><input id="hidden_q" name="hidden_q"></div>
+      <fieldset>
+        <legend>Which office would you prefer?</legend>
+        <label><input type="radio" name="office" value="boston"> Boston</label>
+        <label><input type="radio" name="office" value="remote"> Remote</label>
+      </fieldset>
+      <button type="submit">Submit application</button>
+    </form>
+  </div>
+</body>
+</html>

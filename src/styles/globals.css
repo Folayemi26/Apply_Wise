@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens from the ApplyWise Figma prototype. */
+:root {
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #17182f;
+  --card: #ffffff;
+  --card-foreground: #17182f;
+  --popover: #ffffff;
+  --popover-foreground: #17182f;
+  --primary: #15173a;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f4fa;
+  --secondary-foreground: #17182f;
+  --muted: #f6f5fa;
+  --muted-foreground: #6b6e85;
+  --accent: #f4f1ff;
+  --accent-foreground: #17182f;
+  --violet: #6b4eff;
+  --violet-soft: #efebff;
+  --highlight: #f4f1ff;
+  --highlight-border: #e4ddfb;
+  --success: #1f8a5b;
+  --success-soft: #e6f6ee;
+  --warning: #b26a00;
+  --warning-soft: #fff4e0;
+  --destructive: #c4372b;
+  --destructive-soft: #fdecea;
+  --border: #eceaf3;
+  --input: #e4e2ee;
+  --ring: #6b4eff;
+}
+
+.dark {
+  --background: #1c1d3d;
+  --foreground: #f2f1fa;
+  --card: #24264a;
+  --card-foreground: #f2f1fa;
+  --popover: #24264a;
+  --popover-foreground: #f2f1fa;
+  /* Lighter than the page so the primary button stays visible; white text passes AA. */
+  --primary: #2e3070;
+  --primary-foreground: #ffffff;
+  --secondary: #2a2c52;
+  --secondary-foreground: #f2f1fa;
+  --muted: #262849;
+  --muted-foreground: #a6a8c4;
+  --accent: #2a2b55;
+  --accent-foreground: #f2f1fa;
+  --violet: #8b74ff;
+  --violet-soft: rgb(139 116 255 / 0.16);
+  --highlight: #2a2b55;
+  --highlight-border: rgb(139 116 255 / 0.22);
+  --success: #5fd39a;
+  --success-soft: rgb(95 211 154 / 0.14);
+  --warning: #f5b94a;
+  --warning-soft: rgb(245 185 74 / 0.14);
+  --destructive: #ff8a7a;
+  --destructive-soft: rgb(255 138 122 / 0.14);
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #8b74ff;
+}
+
+@theme inline {
+  --breakpoint-xs: 30rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-highlight: var(--highlight);
+  --color-highlight-border: var(--highlight-border);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Small uppercase label above headings ("JOB BRIEF", "FIGMA · SAN FRANCISCO"). */
+  .eyebrow {
+    @apply text-muted-foreground text-[11px] leading-none font-bold tracking-[0.12em] uppercase;
+  }
+  /* Large, light display heading used for page titles. */
+  .display {
+    @apply text-foreground font-light tracking-[-0.02em];
+  }
+}

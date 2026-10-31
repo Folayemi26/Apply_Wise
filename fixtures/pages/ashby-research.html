@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Synthetic fixture modeled on the jobs.ashbyhq.com layout. Fictional company.
+     Like Ashby, the content renders client-side after a short delay. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Machine Learning Research Intern @ Cobalt Aerospace</title>
+</head>
+<body>
+  <div id="root"><div class="ashby-loading">Loading…</div></div>
+  <template id="ashby-content">
+    <div class="ashby-job-posting-header">
+      <h1 class="ashby-job-posting-heading">Machine Learning Research Intern</h1>
+    </div>
+    <div class="ashby-job-posting-left-pane">
+      <div><h2>Location</h2><p>Remote (US)</p></div>
+      <div><h2>Employment Type</h2><p>Intern</p></div>
+      <div><h2>Location Type</h2><p>Remote</p></div>
+      <div><h2>Compensation</h2><p>$8K – $9K per month</p></div>
+    </div>
+    <div class="ashby-job-posting-right-pane">
+      <div class="_descriptionText_4fqrp_201">
+        <h2>About the internship</h2>
+        <p>Cobalt Aerospace builds autonomous flight software. This 10-week summer internship focuses on computer vision for satellite imagery.</p>
+        <h2>You might be a fit if you</h2>
+        <ul>
+          <li>Are pursuing a PhD or Master's degree in Computer Science or Electrical Engineering</li>
+          <li>Have published research in machine learning or computer vision</li>
+          <li>Are fluent in Python and PyTorch</li>
+        </ul>
+        <h2>Nice to have</h2>
+        <ul>
+          <li>Experience with CUDA or distributed training</li>
+        </ul>
+        <h2>Eligibility</h2>
+        <p>Because this role involves export-controlled technology (ITAR), applicants must be U.S. citizens or lawful permanent residents.</p>
+        <p>Applications are due December 1, 2026.</p>
+      </div>
+    </div>
+  </template>
+  <script>
+    // Simulate client-side rendering.
+    setTimeout(() => {
+      const root = document.getElementById('root')
+      root.innerHTML = document.getElementById('ashby-content').innerHTML
+    }, 600)
+  </script>
+</body>
+</html>

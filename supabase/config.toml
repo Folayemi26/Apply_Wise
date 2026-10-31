@@ -1,0 +1,24 @@
+# Minimal Supabase CLI config. `supabase init` would generate the full file;
+# only the settings ApplyWise relies on are listed here.
+project_id = "apply-wise"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+# The extension signs in with a 6-digit code (verifyOtp), not a magic link,
+# so the email template must include {{ .Token }}.
+otp_length = 6
+otp_expiry = 3600
+
+[functions.analyze-job]
+verify_jwt = true
