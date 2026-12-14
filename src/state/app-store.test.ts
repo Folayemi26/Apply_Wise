@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { emptyProfile } from '@/domain/profile'
 import { createAppStore, STORE_KEY, whenHydrated } from './app-store'
 
 async function readPersisted() {
@@ -48,6 +49,39 @@ describe('app store', () => {
     const store = createAppStore()
     await whenHydrated(store)
     expect(store.getState().settings).toEqual({ theme: 'light', aiMode: 'local', scanOnPopupOpen: true })
+  })
+
+  it('saves the profile, syncs it to other contexts, and clears it', async () => {
+    const sidePanel = createAppStore()
+    const popup = createAppStore()
+    await Promise.all([whenHydrated(sidePanel), whenHydrated(popup)])
+
+    sidePanel.getState().updateProfile({ ...emptyProfile, degreeLevel: 'bachelor', skills: ['Python'] })
+    await vi.waitFor(() => expect(popup.getState().profile.degreeLevel).toBe('bachelor'))
+    expect((await readPersisted())?.profile.skills).toEqual(['Python'])
+
+    sidePanel.getState().clearProfile()
+    await vi.waitFor(() => expect(popup.getState().profile).toEqual(emptyProfile))
+  })
+
+  it('loads data saved before profiles existed', async () => {
+    await chrome.storage.local.set({
+      [STORE_KEY]: JSON.stringify({ state: { settings: { theme: 'dark' }, ui: { section: 'eligibility', settingsOpen: false } }, version: 1 }),
+    })
+    const store = createAppStore()
+    await whenHydrated(store)
+    expect(store.getState().profile).toEqual(emptyProfile)
+    expect(store.getState().ui).toEqual({ section: 'eligibility', settingsOpen: false, profileOpen: false })
+  })
+
+  it('opens the profile and settings views one at a time', async () => {
+    const store = createAppStore()
+    await whenHydrated(store)
+    store.getState().setSettingsOpen(true)
+    store.getState().setProfileOpen(true)
+    expect(store.getState().ui).toMatchObject({ profileOpen: true, settingsOpen: false })
+    store.getState().showSection('overview')
+    expect(store.getState().ui).toMatchObject({ profileOpen: false, settingsOpen: false })
   })
 
   it('records cloud AI consent and switches back to local-only when withdrawn', async () => {

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, LayoutGrid, MoreHorizontal, Settings, ShieldCheck, BriefcaseBusiness, X, ExternalLink } from 'lucide-react'
+import { ClipboardCheck, FileText, LayoutGrid, MoreHorizontal, Settings, ShieldCheck, BriefcaseBusiness, X, ExternalLink, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { CompanyTile } from '@/components/CompanyTile'
 import { ConsentGate } from '@/components/ConsentGate'
@@ -13,6 +13,7 @@ import { useAiAnalysis } from '@/hooks/use-ai-analysis'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { checklistItems } from '@/lib/summaries'
 import { useAppStore, useHasHydrated } from '@/state/use-app-store'
+import { ProfileView } from './ProfileView'
 import { ScanBar } from './ScanBar'
 import { ChecklistSection } from './sections/ChecklistSection'
 import { EligibilitySection } from './sections/EligibilitySection'
@@ -51,6 +52,8 @@ export function SidePanel() {
   const settingsOpen = useAppStore((s) => s.ui.settingsOpen)
   const showSection = useAppStore((s) => s.showSection)
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen)
+  const profileOpen = useAppStore((s) => s.ui.profileOpen)
+  const setProfileOpen = useAppStore((s) => s.setProfileOpen)
   const job = useAppStore((s) => s.current.extraction)
 
   if (!hydrated) return <LoadingState label="Loading ApplyWise" />
@@ -71,6 +74,9 @@ export function SidePanel() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+                  <UserRound /> Your profile
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
                   <Settings /> Settings
                 </DropdownMenuItem>
@@ -92,6 +98,10 @@ export function SidePanel() {
       {settingsOpen ? (
         <main className="px-4 py-5 xs:px-6">
           <SettingsView onBack={() => setSettingsOpen(false)} />
+        </main>
+      ) : profileOpen ? (
+        <main className="px-4 py-5 xs:px-6">
+          <ProfileView onBack={() => setProfileOpen(false)} />
         </main>
       ) : !accepted ? (
         <main className="px-4 py-5 xs:px-6">

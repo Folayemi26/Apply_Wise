@@ -1,11 +1,20 @@
-import { BriefcaseBusiness, CalendarRange, Code2, GraduationCap, Info, Medal, Scale, Search, ShieldCheck, Sparkles } from 'lucide-react'
+import { BriefcaseBusiness, CalendarRange, Code2, GraduationCap, Info, Medal, Scale, Search, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { EvidenceList, EvidenceQuote } from '@/components/Evidence'
-import { InsightRow } from '@/components/InsightRow'
+import { InsightRow, type InsightTone } from '@/components/InsightRow'
 import { SectionHeader } from '@/components/SectionHeader'
 import { StateMessage } from '@/components/StateMessage'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle, HighlightCard } from '@/components/ui/card'
+import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, HighlightCard } from '@/components/ui/card'
+import {
+  type EligibilityRecommendation,
+  type EligibilityResult,
+  RECOMMENDATION_LABELS,
+  type RequirementCategory,
+  type RequirementStatus,
+  STATUS_LABELS,
+} from '@/domain/eligibility'
 import type { Field } from '@/domain/evidence'
 import type { JobExtraction, Qualification, QualificationKind } from '@/domain/job'
 import { DEGREE_LABELS, formatGraduationWindow } from '@/lib/format'
@@ -13,7 +22,9 @@ import type { AuthorizationStatus } from '@/lib/summaries'
 import { cn } from '@/lib/utils'
 import { useAuthorization } from '@/components/AuthorizationBadge'
 import { AuthorizationDetails } from '@/components/AuthorizationDetails'
+import { isProfileEmpty } from '@/domain/profile'
 import type { SponsorshipAssessment } from '@/domain/sponsorship'
+import { assessEligibility } from '@/rules/eligibility'
 import { useAppStore } from '@/state/use-app-store'
 
 const CARD_ICON: Record<AuthorizationStatus, string> = {
@@ -23,6 +34,110 @@ const CARD_ICON: Record<AuthorizationStatus, string> = {
   needs_verification: 'text-warning',
   unable_to_verify: 'text-warning',
   unclear: 'text-violet',
+}
+
+const STATUS_VARIANTS: Record<RequirementStatus, BadgeVariant> = {
+  met: 'success',
+  potential_gap: 'warning',
+  not_met: 'destructive',
+  unknown: 'neutral',
+}
+
+const CATEGORY_ICONS: Record<RequirementCategory, ReactNode> = {
+  education: <GraduationCap />,
+  field_of_study: <GraduationCap />,
+  graduation: <CalendarRange />,
+  gpa: <Medal />,
+  experience: <BriefcaseBusiness />,
+  skills: <Code2 />,
+  authorization: <ShieldCheck />,
+}
+
+const STATUS_TONES: Record<RequirementStatus, InsightTone> = {
+  met: 'success',
+  potential_gap: 'warning',
+  not_met: 'warning',
+  unknown: 'neutral',
+}
+
+const RECOMMENDATION_TEXT: Record<EligibilityRecommendation, string> = {
+  meets: 'Your profile meets every requirement this posting states that ApplyWise could check.',
+  possible_gaps: "Some requirements may not match, or couldn't be checked. Review them below.",
+  not_met: 'Your profile does not meet at least one required item the posting states.',
+  insufficient: 'There is not enough information to compare. Add more to your profile, or check the posting directly.',
+}
+
+function YourFit({ eligibility, onEdit }: { eligibility: EligibilityResult | null; onEdit: () => void }) {
+  if (!eligibility) {
+    return (
+      <Card data-testid="your-fit">
+        <CardHeader>
+          <UserRound className="text-violet size-5" aria-hidden />
+          <CardTitle>Your fit</CardTitle>
+          <CardDescription>
+            Add an optional profile to compare yourself with this posting's requirements. It stays in this browser.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button size="sm" onClick={onEdit}>
+            Add your profile
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+  const { results, recommendation } = eligibility
+  return (
+    <Card data-testid="your-fit">
+      <CardHeader>
+        <UserRound className="text-violet size-5" aria-hidden />
+        <CardTitle>Your fit</CardTitle>
+        <Button variant="ghost" size="sm" className="ml-auto -mr-2" onClick={onEdit}>
+          Edit profile
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-1">
+          <p className="display text-[18px] leading-tight" data-testid="eligibility-verdict">
+            {RECOMMENDATION_LABELS[recommendation]}
+          </p>
+          <p className="text-muted-foreground text-[13px] leading-snug">{RECOMMENDATION_TEXT[recommendation]}</p>
+        </div>
+        {results.length > 0 && (
+          <div className="divide-y">
+            {results.map((result) => (
+              <InsightRow
+                key={result.id}
+                icon={CATEGORY_ICONS[result.category]}
+                tone={STATUS_TONES[result.status]}
+                title={
+                  <>
+                    {result.label}
+                    {result.kind === 'preferred' && result.category !== 'skills' && (
+                      <span className="text-muted-foreground font-normal"> · preferred</span>
+                    )}
+                  </>
+                }
+                subtitle={result.reasoning}
+                pill={
+                  <Badge variant={STATUS_VARIANTS[result.status]} data-testid={`fit-${result.id}`}>
+                    {STATUS_LABELS[result.status]}
+                  </Badge>
+                }
+              >
+                <EvidenceList evidence={result.evidence} />
+              </InsightRow>
+            ))}
+          </div>
+        )}
+        <p className="text-muted-foreground flex gap-2 text-xs leading-snug">
+          <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+          Based only on what the posting states and what you entered. Informational, not an official eligibility, legal,
+          or immigration determination.
+        </p>
+      </CardContent>
+    </Card>
+  )
 }
 
 function hasAiEvidence(a: SponsorshipAssessment) {
@@ -138,6 +253,8 @@ function QualificationList({ items, empty }: { items: Qualification[]; empty: st
 export function EligibilitySection() {
   const job = useAppStore((s) => s.current.extraction)
   const authorization = useAuthorization(job)
+  const profile = useAppStore((s) => s.profile)
+  const setProfileOpen = useAppStore((s) => s.setProfileOpen)
 
   if (!job) {
     return (
@@ -147,6 +264,8 @@ export function EligibilitySection() {
     )
   }
 
+  const eligibility =
+    authorization.assessment && !isProfileEmpty(profile) ? assessEligibility(job, profile, authorization.assessment) : null
   const rows = breakdown(job)
   const stated = rows.filter((row) => row.value !== null).length
   const required = job.qualifications.filter((q) => q.kind === 'required')
@@ -155,6 +274,8 @@ export function EligibilitySection() {
   return (
     <>
       <SectionHeader eyebrow="Requirements" title="Eligibility & sponsorship" />
+
+      <YourFit eligibility={eligibility} onEdit={() => setProfileOpen(true)} />
 
       <HighlightCard
         className={cn(

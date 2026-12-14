@@ -8,7 +8,7 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: Milestone 3 of 7 complete.** This document describes both
+**Current state: Milestone 4 of 7 complete.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
@@ -50,7 +50,8 @@ one of these statuses:
  │  Popup (React) ✅                  Side panel (React) ✅               │
  │   auto-scan on open, verdict,       Overview · Eligibility · Checklist │
  │   insights, opens side panel        (Resume, Saved: placeholders 🔜)   │
- │   runs scanTab()                    runs scanTab(), AI analysis,       │
+ │   runs scanTab()                    Profile view; runs scanTab(),      │
+ │                                     AI analysis, eligibility,          │
  │                                     navigation tracking                │
  │        │                                   │                           │
  │        └──── shared Zustand store ─────────┘                           │
@@ -149,7 +150,8 @@ Step by step, with the code that owns each step:
    (`src/rules/sponsorship.ts`) and merges verified AI signals when present.
    The popup insights, overview brief, authorization badge, and checklist come
    from `popupInsights`, `composeBrief`, `authorizationPill`, and
-   `checklistItems` in `src/lib/summaries.ts`.
+   `checklistItems` in `src/lib/summaries.ts`. When a profile is saved, the
+   Eligibility tab also runs `assessEligibility` (see below).
 8. **Hand-off and staleness.** **View full analysis** calls
    `chrome.sidePanel.open` synchronously in the click handler, then the popup
    closes. On mount, the side panel's `useScanLifecycle` resumes a scan the
@@ -194,18 +196,54 @@ real OpenAI API. With no backend configured, ApplyWise runs rules only.
    fill fields the rules left at their default. When AI disagrees with an
    explicit rule result, the field becomes "needs verification".
 
+## Applicant profile and eligibility
+
+Status: ✅ implemented (Milestone 4).
+
+1. **Profile.** `ProfileView` (`src/app/sidepanel/ProfileView.tsx`) edits an
+   optional `Profile` (`src/domain/profile.ts`): degree, enrollment, field of
+   study, graduation month, GPA and scale, years of experience, skills, and
+   work authorization. Every field can be skipped ("Prefer not to say").
+   Skills are normalized through `findSkills`, so they match the posting's
+   skill names. `updateProfile` saves it in the shared store
+   (`chrome.storage.local`). It is never part of `buildAnalyzeRequest`, and a
+   unit test checks that no profile value reaches the AI provider.
+2. **Comparison.** `EligibilitySection` calls `assessEligibility`
+   (`src/rules/eligibility.ts`) with the job, the profile, and the sponsorship
+   assessment from `assessmentFor`, so verified AI signals count. It is
+   computed on demand and never stored. The rules:
+   - Only requirements the posting states produce a row, and a missing
+     profile value always gives `unknown`, never a guess.
+   - Degree: the lowest level listed is the minimum, plus current enrollment
+     when the posting is for students. A field of study that doesn't match is
+     a possible gap.
+   - Graduation window, GPA (converted to the posting's scale), and years of
+     experience are compared directly.
+   - Skills roll up into one row per tier. A missing skill is a possible gap,
+     never "doesn't meet", because postings often list alternatives.
+   - Work authorization compares the applicant's status with the posting's
+     explicit statements: sponsorship, citizenship, permanent authorization,
+     current authorization, CPT/OPT/STEM OPT, export control, and clearance.
+   - A preferred item is never disqualifying: `not_met` becomes
+     `potential_gap`.
+3. **Recommendation.** Any required `not_met` gives "Doesn't meet a required
+   item". If every required row is `unknown`, or the profile is empty, it gives
+   "Not enough information". Any gap or required unknown gives "Possible
+   gaps". Otherwise it gives "Meets stated requirements". The card always shows
+   the not-legal-advice disclaimer.
+
 ## Source layout
 
 | Path | Responsibility | Status |
 | --- | --- | --- |
-| `src/app/popup`, `src/app/sidepanel` | Entry points and screens; side panel sections | ✅ (Resume and Saved sections are placeholders 🔜 M5/M6) |
+| `src/app/popup`, `src/app/sidepanel` | Entry points and screens; side panel sections, settings, and profile views | ✅ (Resume and Saved sections are placeholders 🔜 M5/M6) |
 | `src/app/background` | Service worker: side panel behavior, store hydration | ✅ |
 | `src/app/content` | Content script injected on demand; capture and SPA navigation reports | ✅ |
 | `src/components/ui` | shadcn/ui primitives | ✅ |
 | `src/components` | Shared feature components (evidence, badges, states, consent) | ✅ |
-| `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages | ✅ (profile, eligibility, resume, tracker 🔜 M4–M6) |
+| `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility | ✅ (resume, tracker 🔜 M5/M6) |
 | `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, skills, form scanner | ✅ |
-| `src/rules` | Deterministic sponsorship engine | ✅ (eligibility 🔜 M4, resume matching 🔜 M5, change detection 🔜 M6) |
+| `src/rules` | Deterministic sponsorship and eligibility engines | ✅ (resume matching 🔜 M5, change detection 🔜 M6) |
 | `src/ai` | Provider interface, Supabase provider, redaction, quote verification, merge logic | 🧪 |
 | `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
 | `src/hooks` | React hooks: scan lifecycle, AI analysis, theme | ✅ |
@@ -239,9 +277,13 @@ real OpenAI API. With no backend configured, ApplyWise runs rules only.
   future sponsorship, citizenship, permanent authorization, CPT, OPT,
   STEM OPT, H-1B, clearance, export control, screening questions), each with
   evidence. Computed on demand, not stored.
-- 🔜 M4 **Eligibility**: per-requirement `met | potential_gap | not_met |
-  unknown`, mandatory vs preferred, reasoning and evidence, overall
-  recommendation.
+- ✅ **Profile**: degree level, fields of study, enrollment, graduation
+  month, GPA and scale, years of experience, skills, and work authorization.
+  Every field is nullable or empty.
+- ✅ **Eligibility**: per-requirement `met | potential_gap | not_met |
+  unknown`, required vs preferred, reasoning, and evidence from both the
+  posting and the profile. Overall recommendation `meets | possible_gaps |
+  not_met | insufficient`. Computed on demand, not stored.
 - 🔜 M6 **Saved job**: snapshot of the above plus status, deadline, notes,
   selected resume, checklist progress, content hash for change detection,
   history.
@@ -252,7 +294,8 @@ real OpenAI API. With no backend configured, ApplyWise runs rules only.
 | --- | --- | --- |
 | Settings, consent, UI state, current scan (incl. AI result) | `chrome.storage.local` key `applywise-app`, via the Zustand persist middleware | ✅ |
 | Raw AI analyses | IndexedDB `applywise` → `analyses`, keyed `CACHE_VERSION:contentHash`, 7-day TTL | ✅ (filled only when AI 🧪 is on) |
-| Profile, saved jobs, checklist progress | `chrome.storage.local` | 🔜 M4/M6 |
+| Applicant profile | `chrome.storage.local` key `applywise-app` (`profile`) | ✅ |
+| Saved jobs, checklist progress | `chrome.storage.local` | 🔜 M6 |
 | Resume files and parsed text | IndexedDB | 🔜 M5 |
 | Account data (optional sync) | Supabase Postgres behind RLS | 🧱 schema only; sync 🔜 |
 
@@ -267,7 +310,7 @@ IndexedDB database, and resets the store.
 | 1 | Extension foundation | MV3 build loads; popup opens side panel via user action; five side panel sections; shared state survives popup close and restart; consent/onboarding and local-only mode; light/dark theme; unit + Playwright harness | ✅ Done |
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
-| 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | 🔜 Next |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 Planned |
+| 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 Next |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

@@ -29,8 +29,8 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 1. Extension foundation | Manifest V3 build, popup, side panel, shared state, consent, settings, themes | ✅ Done |
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
-| 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | 🔜 Next |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | Planned |
+| 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 Next |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -48,11 +48,24 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 ### Side panel
 - Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Resume and Saved show explanatory empty states until their milestones land.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
-- **Eligibility:** the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
+- **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
 - **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
+- **Your profile** (from the menu or the Eligibility tab): degree, enrollment, field of study, graduation month, GPA, years of experience, skills, and work authorization status. Every field is optional.
 - Settings for theme, automatic scanning, optional AI analysis, and **Delete all local data**.
+
+### Eligibility comparison
+With a profile saved, the Eligibility tab compares you with each requirement the posting states, using fixed rules:
+
+| Status | Meaning |
+| --- | --- |
+| Meets | Your profile satisfies the stated requirement |
+| Possible gap | It may not match, for example a missing skill, a different field of study, or a preferred item you don't have |
+| Doesn't meet | A required item clearly doesn't match, such as a GPA below the minimum or CPT excluded for a CPT applicant |
+| Unknown | You left that profile field empty, or the posting's policy is unclear |
+
+The overall result is **Meets stated requirements**, **Possible gaps**, **Doesn't meet a required item**, or **Not enough information**. Missing skills and preferred items are never treated as disqualifying, and each row shows the quote it is based on. It is informational, not an official eligibility or immigration determination.
 
 ### Sponsorship intelligence
 ApplyWise classifies only what the posting says explicitly:
@@ -98,14 +111,15 @@ Job title, company, job ID, canonical URL, location, employment type, work arran
 - Dates without a year (for example "Apply by March 1") are marked **Needs verification** rather than guessed.
 - Sponsorship rules recognise common English phrasings. Unusual wording falls back to **Not specified**, never to a guess.
 - The Edge Function is covered by unit tests of its prompt and parsing logic, but it has not yet been run against the live OpenAI API.
-- Applicant profiles, resume comparison, saved jobs, and checking off checklist items are not available yet (see the status table).
+- Resume comparison, saved jobs, and checking off checklist items are not available yet (see the status table).
+- The eligibility comparison only sees requirements the extractor recognized. Skills outside the built-in skills dictionary are not compared.
 
 ## Privacy
 
 - **Nothing is read until you ask.** ApplyWise uses Chrome's `activeTab` permission, so it can only read a tab after you click its icon there. It requests no site access at install time.
 - **Optional site access.** You can allow automatic rescans on Greenhouse, Lever, Ashby, Workday, or LinkedIn individually. Chrome asks you each time.
 - **Form answers stay private.** ApplyWise reads application question labels only, never what you typed. It skips contact fields, hidden fields, and anything asking for passwords, Social Security numbers, passport or ID numbers, dates of birth, or financial details.
-- **Local by default.** Everything is stored in your browser. Settings → Delete all local data removes it.
+- **Local by default.** Everything is stored in your browser, including your optional profile, which is never sent to the AI backend. Settings → Delete all local data removes it.
 - **AI is opt-in.** With AI on, only the public posting text and question labels are sent, with emails and phone numbers removed. The OpenAI key stays on the server.
 - **Not legal advice.** Results are informational and are not an official eligibility or immigration determination. Verify with the employer or your school's designated school official (DSO).
 
@@ -218,13 +232,13 @@ The browser tests serve the fixture pages in [`fixtures/pages`](fixtures/pages) 
 src/
   app/
     popup/          Toolbar popup
-    sidepanel/      Side panel, sections, settings
+    sidepanel/      Side panel, sections, settings, profile
     background/     Service worker
     content/        Content script, injected only when you scan
   components/       Shared UI (evidence, states) and shadcn/ui primitives
-  domain/           Zod schemas: evidence, jobs, settings, messages
+  domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility
   extraction/       Platform adapters, DOM readers, field rules, skills dictionary
-  rules/            Sponsorship classification engine
+  rules/            Sponsorship classification and eligibility engines
   ai/               AI request building, quote verification, merging, provider
   lib/              Summaries, formatting, utilities
   services/         Scanning, permissions, tabs, data deletion

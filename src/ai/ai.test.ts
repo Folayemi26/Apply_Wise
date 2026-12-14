@@ -1,7 +1,8 @@
-import type { AiJobAnalysis } from '@shared/contract.ts'
+import type { AiJobAnalysis, AnalyzeJobRequest } from '@shared/contract.ts'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JobExtraction } from '@/domain/job'
+import { emptyProfile } from '@/domain/profile'
 import { buildJobExtraction } from '@/extraction/analyze'
 import { capturePage } from '@/extraction/capture'
 import { assessSponsorship } from '@/rules/sponsorship'
@@ -180,6 +181,24 @@ describe('runAiAnalysis', () => {
     const analyze = vi.fn()
     await runAiAnalysis(job, { provider: { analyze }, force: true })
     expect(analyze).not.toHaveBeenCalled()
+  })
+
+  it('never sends the applicant profile, even when one is saved', async () => {
+    appStore.getState().updateProfile({
+      ...emptyProfile,
+      fieldsOfStudy: ['Marine Cryptozoology'],
+      graduation: '2031-02',
+      gpa: { value: 3.97, scale: 4 },
+      workAuthorization: 'f1_cpt_opt',
+    })
+    const job = extract('greenhouse-intern')
+    showJob(job)
+    const analyze = vi.fn(async (_request: AnalyzeJobRequest) => analysis({}))
+    await runAiAnalysis(job, { provider: { analyze } })
+
+    const sent = JSON.stringify(analyze.mock.calls[0]?.[0])
+    expect(sent).toContain('Northwind') // the posting itself is sent
+    expect(sent).not.toMatch(/Cryptozoology|2031|3\.97|f1_cpt_opt|F-1 student/)
   })
 
   it('merges verified AI signals into the assessment only for the matching posting', async () => {

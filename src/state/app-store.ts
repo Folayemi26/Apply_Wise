@@ -2,6 +2,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { createStore } from 'zustand/vanilla'
 import type { VerifiedAnalysis } from '@/ai/verify'
 import type { JobExtraction } from '@/domain/job'
+import { emptyProfile, type Profile } from '@/domain/profile'
 import {
   type Consent,
   defaultConsent,
@@ -48,7 +49,9 @@ export const emptyAi: AiState = { status: 'idle', contentHash: null, result: nul
 export interface AppData {
   settings: Settings
   consent: Consent
-  ui: { section: SectionId; settingsOpen: boolean }
+  /** Optional applicant profile. Stays in this browser; never sent to the AI backend. */
+  profile: Profile
+  ui: { section: SectionId; settingsOpen: boolean; profileOpen: boolean }
   current: CurrentScan
 }
 
@@ -58,6 +61,9 @@ export interface AppActions {
   setCloudAiConsent: (accepted: boolean) => void
   showSection: (section: SectionId) => void
   setSettingsOpen: (open: boolean) => void
+  setProfileOpen: (open: boolean) => void
+  updateProfile: (profile: Profile) => void
+  clearProfile: () => void
   startScan: (tab: { id: number; url: string; title: string }) => void
   finishScan: (tabId: number, result: { extraction: JobExtraction } | { failure: NonNullable<CurrentScan['failure']> }) => void
   markStale: (tabId: number, url: string) => void
@@ -83,7 +89,8 @@ export const emptyScan: CurrentScan = {
 export const initialData: AppData = {
   settings: defaultSettings,
   consent: defaultConsent,
-  ui: { section: 'overview', settingsOpen: false },
+  profile: emptyProfile,
+  ui: { section: 'overview', settingsOpen: false, profileOpen: false },
   current: emptyScan,
 }
 
@@ -144,9 +151,18 @@ export function createAppStore() {
             settings: { ...s.settings, aiMode: accepted ? 'cloud' : 'local' },
           })),
 
-        showSection: (section) => set((s) => ({ ui: { ...s.ui, section, settingsOpen: false } })),
+        showSection: (section) => set((s) => ({ ui: { ...s.ui, section, settingsOpen: false, profileOpen: false } })),
 
-        setSettingsOpen: (settingsOpen) => set((s) => ({ ui: { ...s.ui, settingsOpen } })),
+        // Settings and the profile are full-panel views, so opening one closes the other.
+        setSettingsOpen: (settingsOpen) =>
+          set((s) => ({ ui: { ...s.ui, settingsOpen, profileOpen: settingsOpen ? false : s.ui.profileOpen } })),
+
+        setProfileOpen: (profileOpen) =>
+          set((s) => ({ ui: { ...s.ui, profileOpen, settingsOpen: profileOpen ? false : s.ui.settingsOpen } })),
+
+        updateProfile: (profile) => set({ profile }),
+
+        clearProfile: () => set({ profile: emptyProfile }),
 
         startScan: (tab) =>
           set((s) => ({
