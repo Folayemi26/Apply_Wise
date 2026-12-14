@@ -236,7 +236,8 @@ Status: ✅ implemented (Milestone 4).
 ## Resume versions
 
 Status: ✅ implemented (Milestone 5, part 5.1: upload, parsing, sections,
-versions). Comparing a resume with a posting is 🔜 M5.
+versions). Keyword coverage is below; comparing all versions and
+recommending one are 🔜 M5.
 
 1. **Checks before reading.** `readResumeFile` (`src/resume/parse.ts`) refuses
    empty files and files over 5 MB, then identifies the format by its bytes
@@ -277,6 +278,30 @@ versions). Comparing a resume with a posting is 🔜 M5.
    messages. Nothing about a resume is sent over the network; a browser test
    records every request and checks there are none.
 
+## Keyword coverage
+
+Status: ✅ implemented (Milestone 5, part 5.2).
+
+1. **Matching.** `findSkillMatches` (`src/extraction/skills.ts`) finds every
+   mention of a dictionary skill with the same patterns `findSkills` uses for
+   postings, so aliases ("JS" for JavaScript) and boundaries ("C" never
+   matches "C-suite") are identical on both sides.
+2. **Comparison.** `assessCoverage` (`src/resume/coverage.ts`) takes the
+   posting's `skills` and one resume version. Each `required` or `preferred`
+   skill is `found` or `missing`; `mentioned` skills are listed but never
+   counted. A found skill quotes up to two resume lines (evidence source `resume`,
+   located by section heading), ranking contact details last; every skill
+   also carries the posting's own evidence. A posting with no recognized
+   skills gives an explicit empty state, not "0 of 0". There is no overall
+   score: `KeywordCoverage` shows counts per tier. It is computed on demand
+   and never stored.
+3. **Profile skills.** `skillsToOffer` (`src/resume/profile-skills.ts`) lists
+   recognized skills from the resume's non-contact sections that the profile
+   lacks (case-insensitive). The checklist starts fully ticked; only on
+   confirm does `addProfileSkills` (store action) merge the ticked ones with
+   `mergeSkills`, which keeps every existing skill and its order and skips
+   repeats. The eligibility comparison then uses the updated profile.
+
 ## Source layout
 
 | Path | Responsibility | Status |
@@ -295,7 +320,7 @@ versions). Comparing a resume with a posting is 🔜 M5.
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
 | `src/storage` | chrome.storage adapter; IndexedDB database (`src/storage/db.ts`), analysis cache, resume versions | ✅ |
-| `src/resume` | File checks, PDF/DOCX text extraction, section detection | ✅ (comparison with a posting 🔜 M5) |
+| `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions | ✅ (version recommendation 🔜 M5) |
 | `src/test` | Vitest setup, Chrome API mock, fixtures | ✅ |
 | `supabase/functions` | `analyze-job` Edge Function and the shared AI request/response contract | 🧪 |
 | `supabase/migrations` | Postgres schema (`profiles`, `saved_jobs`, `applications`) with RLS | 🧱 |
@@ -308,7 +333,7 @@ versions). Comparing a resume with a posting is 🔜 M5.
 
 - ✅ **Evidence**: `{ text, source, location }` where `source` is one of
   `job_description | structured_data | application_form | page_metadata |
-  resume | profile` (`resume` is reserved for resume comparison, 🔜 M5).
+  resume | profile`.
 - ✅ **Extracted field**: `{ value, evidence[], status: found | not_found |
   needs_verification, method: structured_data | page_layout | rule | ai,
   extractedAt }`.
@@ -335,6 +360,10 @@ versions). Comparing a resume with a posting is 🔜 M5.
   and sections (`contact | summary | education | experience | projects |
   skills | other`, each with its heading and text). Stored with the original
   file. At most 10 versions of up to 5 MB each.
+- ✅ **Keyword coverage**: per skill, name, posting kind, found or missing,
+  the posting's evidence, and up to two resume quotes; grouped into required
+  and preferred tiers plus uncounted mentions. Computed on demand, not
+  stored.
 - 🔜 M6 **Saved job**: snapshot of the above plus status, deadline, notes,
   selected resume, checklist progress, content hash for change detection,
   history.
@@ -370,6 +399,6 @@ delete the database, the `blocking` handler closes this page's connection.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (part 5.1 of 5 done: upload, parsing, section detection, versions) |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.2 of 5 done: upload, parsing, section detection, versions, keyword coverage) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

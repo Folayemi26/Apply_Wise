@@ -30,7 +30,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (part 5.1 of 5: upload, parsing, versions) |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.2 of 5: upload, parsing, versions, keyword coverage) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -49,7 +49,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Saved shows an explanatory empty state until its milestone lands.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
-- **Resume:** upload and manage resume versions, and inspect what ApplyWise read from each (see below).
+- **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, and see keyword coverage against the scanned posting (see below).
 - **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
@@ -74,8 +74,10 @@ The Resume tab keeps up to 10 resume versions in this browser. Nothing about a r
 - **Rename** or **delete** a version. Deleting removes both the original file and the text read from it.
 - **What ApplyWise read** shows the extracted text split into sections (contact, summary, education, experience, projects, skills). Section detection is deliberately conservative: only exact, known heading names start a section, and anything it can't confidently classify is labeled **Other** rather than guessed.
 - PDFs are read by pdf.js in a background worker that ships inside the extension; DOCX files by mammoth. Neither is downloaded from the internet.
+- **Keyword coverage:** with a posting scanned, pick a resume version to see each required and preferred skill the posting names as **Found** or **Missing**, with a summary such as "Required: 4 of 5 found · Preferred: 0 of 3 found". There is no single score. **Show quotes** gives the posting's sentence and the resume line (and its section) that mentions the skill. Skills the posting only mentions in passing are listed but not counted. Both sides use the same skills dictionary, so wording outside it isn't compared.
+- **Add these skills to my profile:** lists the recognized skills in the chosen resume that your profile doesn't have yet, all ticked. Untick any you don't want; nothing changes until you press **Add**. Existing profile skills are never removed, and the Eligibility comparison uses the updated list.
 
-Comparing a resume against a posting, keyword coverage, choosing a version, and suggestions are not built yet.
+Comparing all versions at once, recommending one, and suggestions are not built yet.
 
 ### Sponsorship intelligence
 ApplyWise classifies only what the posting says explicitly:

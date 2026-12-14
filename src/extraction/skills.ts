@@ -79,3 +79,21 @@ export function findSkills(text: string): string[] {
 }
 
 export const SKILL_NAMES = SKILLS.map((skill) => skill.name)
+
+export interface SkillMatch {
+  name: string
+  /** Where the mention starts in the text. */
+  index: number
+  /** The text that matched (e.g. "JS" for JavaScript). */
+  match: string
+}
+
+/** Every dictionary skill mention in `text`, in reading order, with the same rules as `findSkills`. */
+export function findSkillMatches(text: string): SkillMatch[] {
+  const matches: SkillMatch[] = []
+  for (const { name, pattern } of COMPILED) {
+    const global = new RegExp(pattern.source, `${pattern.flags}g`)
+    for (const found of text.matchAll(global)) matches.push({ name, index: found.index, match: found[0] })
+  }
+  return matches.sort((a, b) => a.index - b.index)
+}

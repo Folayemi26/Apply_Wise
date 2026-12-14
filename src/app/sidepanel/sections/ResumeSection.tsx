@@ -1,4 +1,4 @@
-import { ChevronDown, FileText, FileUp, KeyRound, Lightbulb, Lock, Pencil, Scale, Trash2, X } from 'lucide-react'
+import { ChevronDown, FileText, FileUp, Lightbulb, Lock, Pencil, Scale, Trash2, X } from 'lucide-react'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Badge } from '@/components/ui/badge'
@@ -8,10 +8,10 @@ import { Input } from '@/components/ui/input'
 import { MAX_RESUME_BYTES, MAX_RESUMES, type ResumeSection as Section, type ResumeSummary, SECTION_LABELS } from '@/domain/resume'
 import { useResumes } from '@/hooks/use-resumes'
 import { detectedKinds } from '@/resume/sections'
+import { KeywordCoverage } from './KeywordCoverage'
 
 const COMING_NEXT: { icon: ReactNode; title: string; text: string }[] = [
   { icon: <Scale />, title: 'Compare against this job', text: 'See which required and preferred qualifications each version shows.' },
-  { icon: <KeyRound />, title: 'Keyword coverage', text: 'Matched and missing skills, quoted from your resume and the posting.' },
   { icon: <Lightbulb />, title: 'Truthful suggestions', text: 'Ways to surface experience you already have. Never invented credentials.' },
 ]
 
@@ -85,6 +85,8 @@ export function ResumeSection() {
           No resumes yet. Upload one to see what ApplyWise reads from it.
         </p>
       )}
+
+      {resumes.length > 0 && <KeywordCoverage resumes={resumes} />}
 
       <ul className="space-y-3" aria-label="Resume versions">
         {resumes.map((resume) => (

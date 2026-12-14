@@ -2,7 +2,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { createStore } from 'zustand/vanilla'
 import type { VerifiedAnalysis } from '@/ai/verify'
 import type { JobExtraction } from '@/domain/job'
-import { emptyProfile, type Profile } from '@/domain/profile'
+import { emptyProfile, type Profile, ProfileSchema } from '@/domain/profile'
 import {
   type Consent,
   defaultConsent,
@@ -11,6 +11,7 @@ import {
   type Settings,
 } from '@/domain/settings'
 import { chromeLocalStorage, onStorageKeyChanged } from '@/storage/chrome-storage'
+import { mergeSkills } from '@/resume/profile-skills'
 
 // No React imports here: the service worker uses this store too.
 
@@ -64,6 +65,8 @@ export interface AppActions {
   setProfileOpen: (open: boolean) => void
   updateProfile: (profile: Profile) => void
   clearProfile: () => void
+  /** Adds skills to the profile, keeping every existing one. Returns how many were new. */
+  addProfileSkills: (skills: string[]) => number
   startScan: (tab: { id: number; url: string; title: string }) => void
   finishScan: (tabId: number, result: { extraction: JobExtraction } | { failure: NonNullable<CurrentScan['failure']> }) => void
   markStale: (tabId: number, url: string) => void
@@ -137,7 +140,7 @@ export function createAppStore() {
 
   const store = createStore<AppState>()(
     persist(
-      (set) => ({
+      (set, get) => ({
         ...initialData,
 
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -163,6 +166,15 @@ export function createAppStore() {
         updateProfile: (profile) => set({ profile }),
 
         clearProfile: () => set({ profile: emptyProfile }),
+
+        addProfileSkills: (skills) => {
+          const current = get().profile
+          const merged = ProfileSchema.shape.skills.safeParse(mergeSkills(current.skills, skills))
+          if (!merged.success) return 0
+          const added = merged.data.length - current.skills.length
+          if (added > 0) set({ profile: { ...current, skills: merged.data } })
+          return added
+        },
 
         startScan: (tab) =>
           set((s) => ({

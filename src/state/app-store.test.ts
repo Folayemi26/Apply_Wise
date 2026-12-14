@@ -64,6 +64,21 @@ describe('app store', () => {
     await vi.waitFor(() => expect(popup.getState().profile).toEqual(emptyProfile))
   })
 
+  it('adds skills to the profile without removing or duplicating any, and persists them', async () => {
+    const store = createAppStore()
+    await whenHydrated(store)
+    store.getState().updateProfile({ ...emptyProfile, degreeLevel: 'master', skills: ['Python', 'Linux'] })
+
+    expect(store.getState().addProfileSkills(['python', 'SQL', 'Git'])).toBe(2)
+    expect(store.getState().profile).toMatchObject({ degreeLevel: 'master', skills: ['Python', 'Linux', 'SQL', 'Git'] })
+    await vi.waitFor(async () => expect((await readPersisted())?.profile.skills).toEqual(['Python', 'Linux', 'SQL', 'Git']))
+
+    const before = store.getState().profile
+    expect(store.getState().addProfileSkills([])).toBe(0)
+    expect(store.getState().addProfileSkills(['GIT'])).toBe(0)
+    expect(store.getState().profile).toBe(before)
+  })
+
   it('loads data saved before profiles existed', async () => {
     await chrome.storage.local.set({
       [STORE_KEY]: JSON.stringify({ state: { settings: { theme: 'dark' }, ui: { section: 'eligibility', settingsOpen: false } }, version: 1 }),
