@@ -32,6 +32,8 @@
     "clsx": "^2.1.1",
     "idb": "^8.0.4",
     "lucide-react": "^1.65.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.0",

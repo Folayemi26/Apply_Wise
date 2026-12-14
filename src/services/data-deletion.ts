@@ -1,6 +1,5 @@
 import { appStore } from '@/state/app-store'
-
-export const INDEXED_DB_NAME = 'applywise'
+import { closeDb, INDEXED_DB_NAME } from '@/storage/db'
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -12,9 +11,11 @@ function deleteDatabase(name: string): Promise<void> {
   })
 }
 
-/** Removes every piece of ApplyWise data stored in this browser. */
+/** Removes every piece of ApplyWise data stored in this browser, including resume files and their text. */
 export async function deleteAllLocalData(): Promise<void> {
   await chrome.storage.local.clear()
+  // Close our own connection first so it can't block the deletion.
+  closeDb()
   await deleteDatabase(INDEXED_DB_NAME)
   appStore.getState().resetAllData()
 }

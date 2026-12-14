@@ -32,8 +32,8 @@ one of these statuses:
    not found verbatim in the source are discarded.
 3. **Local by default.** Extraction, sponsorship rules, eligibility, resume
    parsing, and keyword coverage all run in the browser. AI analysis is opt-in
-   and receives only the public job posting text (plus redacted resume text if
-   the user explicitly requests AI resume feedback). The applicant profile,
+   and receives only the public job posting text (opt-in AI resume feedback,
+   which would add redacted resume text, is planned 🔜 M5). The applicant profile,
    including any work-authorization details, never leaves the device.
 4. **Job pages are untrusted.** Page text is data. It is delimited in prompts,
    the model is told to ignore embedded instructions, outputs are schema
@@ -49,7 +49,7 @@ one of these statuses:
  │                                                                       │
  │  Popup (React) ✅                  Side panel (React) ✅               │
  │   auto-scan on open, verdict,       Overview · Eligibility · Checklist │
- │   insights, opens side panel        (Resume, Saved: placeholders 🔜)   │
+ │   insights, opens side panel        Resume ✅ (versions) · Saved 🔜    │
  │   runs scanTab()                    Profile view; runs scanTab(),      │
  │                                     AI analysis, eligibility,          │
  │                                     navigation tracking                │
@@ -65,7 +65,8 @@ one of these statuses:
  │                                                                       │
  │  Service worker ✅  sets side panel behavior, hydrates the store       │
  │                                                                       │
- │  IndexedDB ✅  cached AI analyses (7-day TTL)                          │
+ │  IndexedDB ✅  `applywise` v2: AI analysis cache, resume versions      │
+ │  pdf.js worker ✅  bundled module worker, started per PDF upload      │
  └───────────────────────────────────────────────────────────────────────┘
                      │ HTTPS POST (only when AI is on + consented)
                      ▼
@@ -232,37 +233,82 @@ Status: ✅ implemented (Milestone 4).
    gaps". Otherwise it gives "Meets stated requirements". The card always shows
    the not-legal-advice disclaimer.
 
+## Resume versions
+
+Status: ✅ implemented (Milestone 5, part 5.1: upload, parsing, sections,
+versions). Comparing a resume with a posting is 🔜 M5.
+
+1. **Checks before reading.** `readResumeFile` (`src/resume/parse.ts`) refuses
+   empty files and files over 5 MB, then identifies the format by its bytes
+   (`sniffFormat`), not the file name: `%PDF-` is a PDF, a zip is a DOCX, an
+   OLE container is an encrypted Word file (it holds `EncryptionInfo`) or an
+   old .doc file, and anything else is unsupported. It also computes a SHA-256
+   `contentHash` for duplicate detection.
+2. **Reading PDFs.** `extractPdfInBrowser` (`src/resume/pdf-browser.ts`)
+   starts pdf.js's worker, bundled into the extension through a Vite `?url`
+   import, as a module `Worker` and hands pdf.js its port. If the worker can't
+   start, the upload fails with a clear error; pdf.js's own main-thread
+   fallback is never reached. A 30-second timeout stops runaway files.
+   `extractPdfText` (`src/resume/pdf-text.ts`) reads the text layer of up to
+   20 pages, never decodes images, and maps pdf.js errors: a password →
+   `encrypted`, an invalid structure → `corrupted`.
+3. **Reading DOCX.** `extractDocxText` (`src/resume/docx-text.ts`) uses
+   mammoth's `extractRawText`. A zip without a Word document is
+   `unsupported`; a damaged zip is `corrupted`.
+4. **No text.** After `normalizeText`, fewer than 40 letters means the PDF is a
+   scan or image (`no_text`); there is no OCR.
+5. **Sections.** `detectSections` (`src/resume/sections.ts`) is conservative.
+   A line starts a section only if the whole line, normalized, is a known
+   heading name. Sentences and "Label: value" lines never count. Ambiguous or
+   unknown headings ("Leadership Experience", "Research", and other capitalized
+   lines once the resume's headings are capitalized) start an `other`
+   section. Text before the first heading is `contact` only up to the last
+   line with an email, phone number, or profile URL; everything else
+   unclassified is `other`.
+6. **Saving.** `addResume` (`src/storage/resumes.ts`) stores the original
+   file and everything read from it as one record. The duplicate check (by
+   `contentHash`), the 10-version limit, and the write share one transaction.
+   A `QuotaExceededError` becomes a friendly `quota` error and the
+   transaction is aborted, so nothing partial remains. `deleteResume` removes
+   the record, and with it both the file and the text.
+7. **UI.** `ResumeSection` uses `useResumes` (`src/hooks/use-resumes.ts`) to
+   upload, list, rename, and delete versions. "What ApplyWise read" shows each
+   section's kind, its heading, and its text. Errors are shown as `ResumeError`
+   messages. Nothing about a resume is sent over the network; a browser test
+   records every request and checks there are none.
+
 ## Source layout
 
 | Path | Responsibility | Status |
 | --- | --- | --- |
-| `src/app/popup`, `src/app/sidepanel` | Entry points and screens; side panel sections, settings, and profile views | ✅ (Resume and Saved sections are placeholders 🔜 M5/M6) |
+| `src/app/popup`, `src/app/sidepanel` | Entry points and screens; side panel sections, settings, and profile views | ✅ (Saved section is a placeholder 🔜 M6) |
 | `src/app/background` | Service worker: side panel behavior, store hydration | ✅ |
 | `src/app/content` | Content script injected on demand; capture and SPA navigation reports | ✅ |
 | `src/components/ui` | shadcn/ui primitives | ✅ |
 | `src/components` | Shared feature components (evidence, badges, states, consent) | ✅ |
-| `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility | ✅ (resume, tracker 🔜 M5/M6) |
+| `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility, resume | ✅ (tracker 🔜 M6) |
 | `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, skills, form scanner | ✅ |
 | `src/rules` | Deterministic sponsorship and eligibility engines | ✅ (resume matching 🔜 M5, change detection 🔜 M6) |
 | `src/ai` | Provider interface, Supabase provider, redaction, quote verification, merge logic | 🧪 |
 | `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
-| `src/hooks` | React hooks: scan lifecycle, AI analysis, theme | ✅ |
+| `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
-| `src/storage` | chrome.storage adapter, IndexedDB analysis cache | ✅ (resume storage 🔜 M5) |
-| `src/resume` | PDF/DOCX parsing and resume section detection | 🔜 M5 (folder does not exist yet) |
+| `src/storage` | chrome.storage adapter; IndexedDB database (`src/storage/db.ts`), analysis cache, resume versions | ✅ |
+| `src/resume` | File checks, PDF/DOCX text extraction, section detection | ✅ (comparison with a posting 🔜 M5) |
 | `src/test` | Vitest setup, Chrome API mock, fixtures | ✅ |
 | `supabase/functions` | `analyze-job` Edge Function and the shared AI request/response contract | 🧪 |
 | `supabase/migrations` | Postgres schema (`profiles`, `saved_jobs`, `applications`) with RLS | 🧱 |
 | `fixtures/pages` | Synthetic job pages for each supported platform | ✅ |
+| `fixtures/resumes` | Synthetic resume files: valid, scanned, encrypted, corrupted, empty, and unsupported | ✅ |
 | `e2e` | Playwright tests that load the built extension against fixture pages | ✅ |
-| `scripts` | Build helpers (icon generation) | ✅ |
+| `scripts` | Build helpers (icon generation, resume fixture generation) | ✅ |
 
 ## Data model (summary)
 
 - ✅ **Evidence**: `{ text, source, location }` where `source` is one of
   `job_description | structured_data | application_form | page_metadata |
-  resume | profile` (`resume` and `profile` are reserved for M4/M5).
+  resume | profile` (`resume` is reserved for resume comparison, 🔜 M5).
 - ✅ **Extracted field**: `{ value, evidence[], status: found | not_found |
   needs_verification, method: structured_data | page_layout | rule | ai,
   extractedAt }`.
@@ -284,6 +330,11 @@ Status: ✅ implemented (Milestone 4).
   unknown`, required vs preferred, reasoning, and evidence from both the
   posting and the profile. Overall recommendation `meets | possible_gaps |
   not_met | insufficient`. Computed on demand, not stored.
+- ✅ **Resume version**: id, name, file name, format (`pdf | docx`), MIME
+  type, size, SHA-256 content hash, upload time, page count, extracted text,
+  and sections (`contact | summary | education | experience | projects |
+  skills | other`, each with its heading and text). Stored with the original
+  file. At most 10 versions of up to 5 MB each.
 - 🔜 M6 **Saved job**: snapshot of the above plus status, deadline, notes,
   selected resume, checklist progress, content hash for change detection,
   history.
@@ -296,12 +347,20 @@ Status: ✅ implemented (Milestone 4).
 | Raw AI analyses | IndexedDB `applywise` → `analyses`, keyed `CACHE_VERSION:contentHash`, 7-day TTL | ✅ (filled only when AI 🧪 is on) |
 | Applicant profile | `chrome.storage.local` key `applywise-app` (`profile`) | ✅ |
 | Saved jobs, checklist progress | `chrome.storage.local` | 🔜 M6 |
-| Resume files and parsed text | IndexedDB | 🔜 M5 |
+| Resume files and parsed text | IndexedDB `applywise` → `resumes` (one record per version, index `by-hash`) | ✅ |
 | Account data (optional sync) | Supabase Postgres behind RLS | 🧱 schema only; sync 🔜 |
 
 **Delete all local data** (`deleteAllLocalData` in
-`src/services/data-deletion.ts`) clears `chrome.storage.local`, deletes the
-IndexedDB database, and resets the store.
+`src/services/data-deletion.ts`) clears `chrome.storage.local`, closes this
+page's database connection, deletes the IndexedDB database (cached analyses
+and every resume file and its text), and resets the store.
+
+**IndexedDB versions.** `src/storage/db.ts` opens `applywise` at
+`DB_VERSION` 2. Version 1 had only `analyses`; the upgrade only adds
+`resumes`, so cached analyses survive. If another page still holds version 1
+open, opening fails with `DatabaseBusyError` (shown as "close other ApplyWise
+pages") instead of waiting forever. When another context needs to upgrade or
+delete the database, the `blocking` handler closes this page's connection.
 
 ## Milestones
 
@@ -311,6 +370,6 @@ IndexedDB database, and resets the store.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 Next |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (part 5.1 of 5 done: upload, parsing, section detection, versions) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

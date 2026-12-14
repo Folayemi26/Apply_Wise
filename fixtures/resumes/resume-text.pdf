@@ -1,0 +1,67 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 965 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 56 760 Tm
+(Avery Chen) Tj
+1 0 0 1 56 742 Tm
+(avery.chen@example.com | \(555\) 010-2030 | linkedin.com/in/avery-chen-example) Tj
+1 0 0 1 56 724 Tm
+(Summary) Tj
+1 0 0 1 56 706 Tm
+(Computer science student who builds reliable web services and data tools.) Tj
+1 0 0 1 56 688 Tm
+(Education) Tj
+1 0 0 1 56 670 Tm
+(State University, B.S. Computer Science, expected May 2028) Tj
+1 0 0 1 56 652 Tm
+(GPA 3.6 / 4.0) Tj
+1 0 0 1 56 634 Tm
+(Experience) Tj
+1 0 0 1 56 616 Tm
+(Software Engineering Intern, Northwind Labs \(Jun 2026 - Aug 2026\)) Tj
+1 0 0 1 56 598 Tm
+(Built a TypeScript service that cut report generation time by 40 percent.) Tj
+1 0 0 1 56 580 Tm
+(Projects) Tj
+1 0 0 1 56 562 Tm
+(Campus Bus Tracker: React and Node.js app used by 300 students.) Tj
+1 0 0 1 56 544 Tm
+(Technical Skills) Tj
+1 0 0 1 56 526 Tm
+(Python, Java, TypeScript, React, SQL, Git, Linux) Tj
+1 0 0 1 56 508 Tm
+(Awards) Tj
+1 0 0 1 56 490 Tm
+(Dean's List, four semesters) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000001263 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1360
+%%EOF

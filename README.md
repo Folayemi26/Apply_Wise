@@ -30,7 +30,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 Next |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (part 5.1 of 5: upload, parsing, versions) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -46,9 +46,10 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - **View full analysis** opens the side panel; **Re-analyze page** scans again. Light and dark mode toggle.
 
 ### Side panel
-- Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Resume and Saved show explanatory empty states until their milestones land.
+- Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Saved shows an explanatory empty state until its milestone lands.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
+- **Resume:** upload and manage resume versions, and inspect what ApplyWise read from each (see below).
 - **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
@@ -66,6 +67,15 @@ With a profile saved, the Eligibility tab compares you with each requirement the
 | Unknown | You left that profile field empty, or the posting's policy is unclear |
 
 The overall result is **Meets stated requirements**, **Possible gaps**, **Doesn't meet a required item**, or **Not enough information**. Missing skills and preferred items are never treated as disqualifying, and each row shows the quote it is based on. It is informational, not an official eligibility or immigration determination.
+
+### Resume versions
+The Resume tab keeps up to 10 resume versions in this browser. Nothing about a resume is sent anywhere.
+- **Upload** a PDF or DOCX up to 5 MB. Files are identified by their content, not their name. Encrypted, damaged, empty, unsupported (including old `.doc`), and duplicate files are refused with a specific message, and so are scanned or image-only PDFs, because ApplyWise doesn't do OCR. If the browser runs out of storage, nothing partial is saved.
+- **Rename** or **delete** a version. Deleting removes both the original file and the text read from it.
+- **What ApplyWise read** shows the extracted text split into sections (contact, summary, education, experience, projects, skills). Section detection is deliberately conservative: only exact, known heading names start a section, and anything it can't confidently classify is labeled **Other** rather than guessed.
+- PDFs are read by pdf.js in a background worker that ships inside the extension; DOCX files by mammoth. Neither is downloaded from the internet.
+
+Comparing a resume against a posting, keyword coverage, choosing a version, and suggestions are not built yet.
 
 ### Sponsorship intelligence
 ApplyWise classifies only what the posting says explicitly:
@@ -112,6 +122,7 @@ Job title, company, job ID, canonical URL, location, employment type, work arran
 - Sponsorship rules recognise common English phrasings. Unusual wording falls back to **Not specified**, never to a guess.
 - The Edge Function is covered by unit tests of its prompt and parsing logic, but it has not yet been run against the live OpenAI API.
 - Resume comparison, saved jobs, and checking off checklist items are not available yet (see the status table).
+- Resume text is read from the PDF's text layer. Scanned resumes, unusual layouts (such as multi-column PDFs), and headings outside the known list may be split imperfectly; check **What ApplyWise read**.
 - The eligibility comparison only sees requirements the extractor recognized. Skills outside the built-in skills dictionary are not compared.
 
 ## Privacy
@@ -119,7 +130,7 @@ Job title, company, job ID, canonical URL, location, employment type, work arran
 - **Nothing is read until you ask.** ApplyWise uses Chrome's `activeTab` permission, so it can only read a tab after you click its icon there. It requests no site access at install time.
 - **Optional site access.** You can allow automatic rescans on Greenhouse, Lever, Ashby, Workday, or LinkedIn individually. Chrome asks you each time.
 - **Form answers stay private.** ApplyWise reads application question labels only, never what you typed. It skips contact fields, hidden fields, and anything asking for passwords, Social Security numbers, passport or ID numbers, dates of birth, or financial details.
-- **Local by default.** Everything is stored in your browser, including your optional profile, which is never sent to the AI backend. Settings → Delete all local data removes it.
+- **Local by default.** Everything is stored in your browser, including your optional profile and your resume files and their text, none of which is sent to the AI backend. Settings → Delete all local data removes all of it.
 - **AI is opt-in.** With AI on, only the public posting text and question labels are sent, with emails and phone numbers removed. The OpenAI key stays on the server.
 - **Not legal advice.** Results are informational and are not an official eligibility or immigration determination. Verify with the employer or your school's designated school official (DSO).
 
@@ -134,7 +145,8 @@ A full privacy policy will be published with Milestone 7.
 | Extension | Chrome Manifest V3, Side Panel API, Scripting API, Vite + CRXJS |
 | State | Zustand, synced across popup, side panel, and service worker via `chrome.storage` |
 | Validation | Zod |
-| Storage | Chrome Storage (state and settings), IndexedDB (cached AI analyses) |
+| Storage | Chrome Storage (state and settings), IndexedDB (cached AI analyses, resume files and text) |
+| Resume parsing | pdf.js (`pdfjs-dist`) with its worker bundled in the extension, mammoth for DOCX |
 | Backend | Supabase Edge Function (`analyze-job`); PostgreSQL schema and Auth are prepared for sync |
 | AI | OpenAI Responses API with strict structured outputs, validated with Zod |
 | Testing | Vitest (unit), Playwright (browser tests that load the built extension) |
@@ -236,16 +248,18 @@ src/
     background/     Service worker
     content/        Content script, injected only when you scan
   components/       Shared UI (evidence, states) and shadcn/ui primitives
-  domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility
+  domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility, resumes
   extraction/       Platform adapters, DOM readers, field rules, skills dictionary
+  resume/           Resume file checks, PDF/DOCX text extraction, section detection
   rules/            Sponsorship classification and eligibility engines
   ai/               AI request building, quote verification, merging, provider
   lib/              Summaries, formatting, utilities
   services/         Scanning, permissions, tabs, data deletion
   state/            Zustand store shared by every extension context
-  storage/          chrome.storage adapter, IndexedDB analysis cache
+  storage/          chrome.storage adapter, IndexedDB database (analysis cache, resumes)
 supabase/           Edge Function, shared AI contract, database migration
 fixtures/pages/     Synthetic job pages for each supported platform
+fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)
 e2e/                Playwright tests
 docs/               Architecture and milestone plan
 ```
