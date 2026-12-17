@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { ResumeSummary } from '@/domain/resume'
 import { type Suggestion, type SuggestionKind, type SuggestionTier, suggestImprovements } from '@/resume/suggestions'
 import { useAppStore } from '@/state/use-app-store'
+import { AiFeedback } from './AiFeedback'
 
 const TIER_LABELS: Record<SuggestionTier, string> = { required: 'Required', preferred: 'Preferred' }
 
@@ -111,6 +112,9 @@ export function ResumeSuggestions({ resumes, selectedId }: { resumes: ResumeSumm
         )}
 
         <p className="text-muted-foreground text-[12.5px] leading-snug">{FOOTER}</p>
+
+        {/* Optional and separate: every card above works without it, offline or with no backend. */}
+        {result.status !== 'no_text' && <AiFeedback key={resume.id} resume={resume} job={job} />}
       </CardContent>
     </Card>
   )

@@ -6,8 +6,8 @@ import { useAppStore } from '@/state/use-app-store'
 const POINTS = [
   'ApplyWise reads a job page only when you open it on that page or press Re-analyze.',
   'It reads visible job text and form labels, never what you typed into forms, passwords, or ID numbers.',
-  'Your profile, resumes, and saved jobs stay in this browser unless you turn on sync.',
-  'AI analysis is off by default. If you turn it on, only the job posting text is sent.',
+  'Your profile, resumes, and saved jobs stay in this browser unless you turn on sync. Resume analysis runs here too.',
+  'AI is off by default. If you turn it on, job analysis sends the posting text, and resume feedback sends only what you preview and confirm.',
   'Results are informational, not legal or immigration advice.',
 ]
 

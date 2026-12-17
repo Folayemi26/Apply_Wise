@@ -31,10 +31,12 @@ one of these statuses:
    semantically, but every AI claim must quote the posting, and quotes that are
    not found verbatim in the source are discarded.
 3. **Local by default.** Extraction, sponsorship rules, eligibility, resume
-   parsing, and keyword coverage all run in the browser. AI analysis is opt-in
-   and receives only the public job posting text (opt-in AI resume feedback,
-   which would add redacted resume text, is planned 🔜 M5). The applicant profile,
-   including any work-authorization details, never leaves the device.
+   parsing, keyword coverage, version recommendation, and suggestions all run
+   in the browser and work offline. Cloud AI is opt-in. Job analysis receives
+   only the public job posting text. AI resume feedback (🧪) sends one resume
+   version's redacted text and the posting, only after the user previews the
+   exact payload and presses Send. The applicant profile, including any
+   work-authorization details, never leaves the device.
 4. **Job pages are untrusted.** Page text is data. It is delimited in prompts,
    the model is told to ignore embedded instructions, outputs are schema
    validated, and quotes are verified against the source.
@@ -71,7 +73,8 @@ one of these statuses:
                      │ HTTPS POST (only when AI is on + consented)
                      ▼
      Supabase Edge Function `analyze-job` 🧪 ──► OpenAI Responses API 🧪
-                                                  (strict JSON schema)
+     Supabase Edge Function `resume-feedback` 🧪 ─┘ (strict JSON schema)
+       (resume feedback: only after preview + Send)
 
      Supabase Postgres schema + Auth config 🧱  (no extension code uses them;
                                                 sync planned 🔜 M4/M6)
@@ -275,8 +278,9 @@ suggestions are below.
 7. **UI.** `ResumeSection` uses `useResumes` (`src/hooks/use-resumes.ts`) to
    upload, list, rename, and delete versions. "What ApplyWise read" shows each
    section's kind, its heading, and its text. Errors are shown as `ResumeError`
-   messages. Nothing about a resume is sent over the network; a browser test
-   records every request and checks there are none.
+   messages. Reading and analyzing a resume sends nothing over the network;
+   browser tests record every request and check there are none. The only way
+   resume text leaves the browser is AI resume feedback, below.
 
 ## Skill recognition
 
@@ -395,6 +399,61 @@ what the applicant has already shown ApplyWise; nothing is generated.
 6. **UI.** `ResumeSuggestions` sits below `KeywordCoverage` and follows the
    version held in `ResumeSection`.
 
+## AI resume feedback
+
+Status: 🧪 **implemented, not live-verified** (Milestone 5, part 5.4). The
+client, request handler, and prompt are unit-tested and a Playwright test
+drives the whole flow against an intercepted fake backend. The function has
+not been run against the real OpenAI API, so nothing here is claimed
+production-ready. Every rule-based resume feature works without it.
+
+1. **Gate.** `feedbackAvailability` (`src/services/resume-feedback.ts`):
+   `hidden` without a configured backend, `off` until cloud AI is on and
+   consented to (the same gate as job analysis), then `ready`. The UI is one
+   quiet row at the bottom of the Suggestions card (`AiFeedback`).
+2. **Payload.** `buildFeedbackRequest` (`src/ai/resume-feedback-request.ts`)
+   takes the posting's non-heading blocks (redacted as for job analysis), the
+   title and company, and the chosen version's sections **except contact**.
+   `redactResumeText` replaces emails, phone numbers, and links with
+   `[removed]` (skill names such as ASP.NET stay). Sizes are capped
+   (`MAX_RESUME_SECTIONS`, `MAX_RESUME_SECTION_CHARS`, `MAX_RESUME_CHARS`,
+   `MAX_POSTING_BLOCKS`, `MAX_POSTING_CHARS` in
+   `supabase/functions/_shared/resume-feedback-contract.ts`), with a
+   `truncated` flag per item and `omittedBlocks`, `omittedSections`, and `removedItems` counts. No profile,
+   file, file name, version name, other versions, or form answers.
+3. **Preview equals payload.** `FeedbackSession` (its `prepare` step) serializes the request
+   once (`serializeFeedbackRequest`). The confirm step's "See exactly what's
+   sent" renders `parseFeedbackBody(body)`, and Send transmits that same
+   string. Shortened items are labeled.
+4. **No stale results.** Each flow is keyed by resume id, the resume file's
+   `contentHash`, and the job's `contentHash`. Sends carry a generation number;
+   cancel, a different version or posting, a re-read file, or turning cloud AI
+   off resets the session, aborts the request, and ignores any late reply.
+   `useResumeFeedback` also hides any state whose key doesn't match what's on
+   screen. Results live in memory only and are never written to storage.
+5. **Edge Function.** `resume-feedback`
+   (`supabase/functions/resume-feedback/index.ts`) wraps
+   `handleResumeFeedback` (`supabase/functions/_shared/resume-feedback-handler.ts`):
+   optional origin allowlist (`ALLOWED_ORIGINS`), JWT verification in
+   `supabase/config.toml`, a per-instance rate limit (`RateLimiter`,
+   `supabase/functions/_shared/rate-limit.ts`), body size limit
+   (`MAX_FEEDBACK_BODY_BYTES`), strict schema validation (extra fields such as
+   a profile are rejected; errors return paths, never text), and a 45-second
+   timeout. The OpenAI request uses a strict JSON schema and `store: false`;
+   the key stays a Supabase secret. Logs hold fixed messages and status codes
+   only. Refusals return 422 and invalid output 502.
+6. **Verification.** `verifyFeedback` (`src/ai/verify-feedback.ts`) keeps a
+   strength, clarify item, or rewording only when its `resumeQuote` is found
+   in the sent resume sections **and** its `postingQuote` in the sent posting.
+   The overview shows only if a point survives. Dropped items are counted.
+7. **Rewrite guard.** `checkRewrite` (`src/ai/rewrite-guard.ts`) compares each
+   rewording with the quoted original line and rejects new numbers, amounts,
+   or quantity words; new recognized skills; new capitalized names, products,
+   acronyms, or credentials; leadership, ownership, scope, outcome, or impact
+   wording the original doesn't use; padding; and more than three new content
+   words. Accepted rewordings are labeled "Suggested wording · check it's
+   accurate before you use it" and are only copied, never applied.
+
 ## Source layout
 
 | Path | Responsibility | Status |
@@ -408,15 +467,15 @@ what the applicant has already shown ApplyWise; nothing is generated.
 | `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, form scanner | ✅ |
 | `src/skills` | Skill collections by industry, recognizers, normalization, profile skill parsing | ✅ (more collections over time) |
 | `src/rules` | Deterministic sponsorship and eligibility engines; shared GPA and graduation checks (`src/rules/academic.ts`) | ✅ (change detection 🔜 M6) |
-| `src/ai` | Provider interface, Supabase provider, redaction, quote verification, merge logic | 🧪 |
+| `src/ai` | Providers, request building and redaction, quote verification, merge logic, resume feedback request, verification, and rewrite guard | 🧪 |
 | `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
-| `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes | ✅ |
+| `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes, resume feedback | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
 | `src/storage` | chrome.storage adapter; IndexedDB database (`src/storage/db.ts`), analysis cache, resume versions | ✅ |
 | `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions, version recommendation, truthful suggestions | ✅ |
 | `src/test` | Vitest setup, Chrome API mock, fixtures | ✅ |
-| `supabase/functions` | `analyze-job` Edge Function and the shared AI request/response contract | 🧪 |
+| `supabase/functions` | `analyze-job` and `resume-feedback` Edge Functions, shared AI contracts, request handler, rate limiter | 🧪 (not live-verified) |
 | `supabase/migrations` | Postgres schema (`profiles`, `saved_jobs`, `applications`) with RLS | 🧱 |
 | `fixtures/pages` | Synthetic job pages for each supported platform | ✅ |
 | `fixtures/resumes` | Synthetic resume files: valid, scanned, encrypted, corrupted, empty, and unsupported | ✅ |
@@ -499,6 +558,6 @@ delete the database, the `blocking` handler closes this page's connection.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.3b done: upload, parsing, section detection, versions, keyword coverage, version recommendation, truthful suggestions) |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | 🔜 In progress (parts 5.1–5.4 done; AI resume feedback implemented, not live-verified 🧪; 5.5 docs close-out next) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

@@ -1,9 +1,9 @@
-import { ChevronDown, FileText, FileUp, Lock, Pencil, Sparkles, Trash2, X } from 'lucide-react'
-import { type ReactNode, useId, useRef, useState } from 'react'
+import { ChevronDown, FileText, FileUp, Lock, Pencil, Trash2, X } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, HighlightCard } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { MAX_RESUME_BYTES, MAX_RESUMES, type ResumeSection as Section, type ResumeSummary, SECTION_LABELS } from '@/domain/resume'
 import { useResumes } from '@/hooks/use-resumes'
@@ -11,10 +11,6 @@ import { detectedKinds } from '@/resume/sections'
 import { KeywordCoverage } from './KeywordCoverage'
 import { ResumeSuggestions } from './ResumeSuggestions'
 import { VersionRecommendation } from './VersionRecommendation'
-
-const COMING_NEXT: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <Sparkles />, title: 'Opt-in AI feedback', text: 'Feedback on a resume version, only if you turn it on and choose to send it.' },
-]
 
 function formatSize(bytes: number) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -114,22 +110,6 @@ export function ResumeSection() {
         ))}
       </ul>
 
-      <HighlightCard className="space-y-2 p-5">
-        <p className="eyebrow">Coming next</p>
-        <ul className="divide-highlight-border divide-y">
-          {COMING_NEXT.map((item) => (
-            <li key={item.title} className="flex gap-3 py-3">
-              <span aria-hidden className="bg-card text-violet flex size-9 shrink-0 items-center justify-center rounded-xl border [&_svg]:size-[18px]">
-                {item.icon}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[14px] font-semibold">{item.title}</span>
-                <span className="text-muted-foreground block text-[13px] leading-snug">{item.text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </HighlightCard>
     </>
   )
 }
