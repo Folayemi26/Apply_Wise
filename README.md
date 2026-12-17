@@ -30,7 +30,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.3b: upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions) |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.4: upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -49,12 +49,12 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Saved shows an explanatory empty state until its milestone lands.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
-- **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, see keyword coverage against the scanned posting, and see which version to use (see below).
+- **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, see keyword coverage against the scanned posting, see which version to use, and get suggestions (see below). All of this runs in your browser and works offline.
 - **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
 - **Your profile** (from the menu or the Eligibility tab): degree, enrollment, field of study, graduation month, GPA, years of experience, skills, and work authorization status. Every field is optional.
-- Settings for theme, automatic scanning, optional AI analysis, and **Delete all local data**.
+- Settings for theme, automatic scanning, optional cloud AI (job analysis and resume feedback), and **Delete all local data**.
 
 ### Eligibility comparison
 With a profile saved, the Eligibility tab compares you with each requirement the posting states, using fixed rules:
@@ -94,6 +94,16 @@ With a posting scanned, **Suggestions for this version** follows the version pic
 - Posting skills with no sign in any version or your profile are listed under **Not shown in your resumes or profile**, with the note "Only include one if you really have it". They are never phrased as advice.
 - With no readable text, no profile, or a posting with nothing to compare, the card says so.
 
+### AI feedback (optional)
+Status: 🧪 implemented and tested against a fake backend only; not yet verified against the real AI service.
+- Off unless cloud AI is on in Settings. Builds without a backend don't show it at all, and every other resume feature works without it.
+- It's a single quiet row at the bottom of **Suggestions**: "Want a second opinion? **Get AI feedback**". Pressing it opens a short confirm step. Nothing is sent until you press **Send**, and every send needs its own confirmation.
+- **What's sent:** the chosen version's text **without its contact section**, with emails, phone numbers, and links replaced by "[removed]", plus the posting text, title, and company. Long text is shortened to fixed limits. **See exactly what's sent** shows that payload, built from the exact request body, with shortened parts labeled. Your profile, original resume file, file name, other versions, and form answers are never sent. The AI provider handles what's sent under its own data policies; ApplyWise asks it not to store the response but can't promise what it retains.
+- **What you get:** a short overview, up to three points first (**Strength** or **Clarify**, "Show all" for the rest), and suggested rewordings collapsed until opened. Every point quotes both your resume and the posting, and anything whose quotes can't be found in what was sent is left out and counted.
+- **Rewordings** are checked against your original line and dropped if they add a number, skill, name, credential, leadership, scope, outcome, or impact your line doesn't have. The ones that pass are labeled "check it's accurate before you use it", and you can copy them; ApplyWise never edits your file.
+- Results are kept in memory only. Switching version or posting, cancelling, or turning cloud AI off clears them, and a late reply is ignored.
+- No scores, ATS predictions, or hiring odds. AI can be wrong.
+
 ### Skills across industries
 Skill recognition isn't limited to software roles. ApplyWise matches postings, resumes, and your profile against modular skill collections: transferable skills (communication, project management, Microsoft Office, and more) plus starter sets for technology, finance, accounting, marketing, consulting, healthcare, and supply chain. All collections are always on, so you never pick an industry and one profile works for postings in any field.
 - Synonyms map to one standard name: "JS" is JavaScript, "discounted cash flow" is DCF, "Epic EHR" is EHR.
@@ -115,7 +125,7 @@ Before running browser tests for the first time, install Playwright's Chromium:
 npx playwright install chromium
 ```
 
-The browser tests serve the fixture pages in [`fixtures/pages`](fixtures/pages) at real job-board URLs, so platform adapters see the hostnames they expect. The test build (`dist-e2e/`) grants itself site access because automated tests can't click the toolbar icon, and it points at a fake backend (`.env.e2e`) that the tests intercept, so no real AI calls are made. The production build in `dist/` does neither.
+The browser tests serve the fixture pages in [`fixtures/pages`](fixtures/pages) at real job-board URLs, so platform adapters see the hostnames they expect. The test build (`dist-e2e/`) grants itself site access because automated tests can't click the toolbar icon, and it points at a fake backend (`.env.e2e`) that the tests intercept, so no real AI calls are made. The AI features are therefore tested end to end only against that fake backend. The production build in `dist/` does neither.
 
 ## Project structure
 
@@ -132,12 +142,12 @@ src/
   skills/           Skill collections by industry, matching, normalization, profile skill parsing
   resume/           Resume file checks, PDF/DOCX text extraction, sections, coverage, version recommendation
   rules/            Sponsorship classification and eligibility engines
-  ai/               AI request building, quote verification, merging, provider
+  ai/               AI requests, redaction, quote verification, merging, providers, resume feedback checks
   lib/              Summaries, formatting, utilities
   services/         Scanning, permissions, tabs, data deletion
   state/            Zustand store shared by every extension context
   storage/          chrome.storage adapter, IndexedDB database (analysis cache, resumes)
-supabase/           Edge Function, shared AI contract, database migration
+supabase/           Edge Functions (job analysis, resume feedback), shared AI contracts, database migration
 fixtures/pages/     Synthetic job pages for each supported platform
 fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)
 e2e/                Playwright tests

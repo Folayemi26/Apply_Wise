@@ -22,3 +22,6 @@ otp_expiry = 3600
 
 [functions.analyze-job]
 verify_jwt = true
+
+[functions.resume-feedback]
+verify_jwt = true

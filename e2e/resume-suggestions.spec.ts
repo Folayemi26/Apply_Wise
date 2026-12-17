@@ -35,7 +35,7 @@ test('suggests only what other versions or the profile already show, with eviden
   await expect(panel.getByTestId('resume-name')).toHaveText(['resume-text'])
   await input.setInputFiles(fixture('resume-data.docx'))
   await expect(panel.getByTestId('resume-name')).toHaveText(['resume-data', 'resume-text'])
-  // "Coming next" no longer lists suggestions.
+  // The "Coming next" card is gone: suggestions and AI feedback are built.
   await expect(panel.getByText('Truthful suggestions')).toHaveCount(0)
 
   // Before a profile: suggestions from the other version only, and a hint about the profile.

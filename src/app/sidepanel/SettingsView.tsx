@@ -76,7 +76,7 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
             </div>
             <p className="text-muted-foreground text-xs">
               {env.backendConfigured
-                ? 'Only the posting text and visible question labels are sent, with emails and phone numbers removed. Your profile, resumes, and form answers are never included. Turning this off returns to local-only mode.'
+                ? 'Job analysis sends only the posting text and visible question labels, with emails and phone numbers removed. Resume analysis stays in this browser. With this on, you can also ask for AI feedback on one resume version: it sends only the text you preview, after you press Send. Your profile, original resume files, other versions, and form answers are never sent. The AI provider handles what is sent under its own data policies. Turning this off returns to local-only mode.'
                 : 'Not available in this build: no backend is configured. Local-only analysis still works.'}
             </p>
           </div>
