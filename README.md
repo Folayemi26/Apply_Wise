@@ -31,7 +31,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done (AI 🧪 not live-verified) |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
-| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
+| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | 🔜 In progress (part 6.1: save, status, deadline, notes, resume used) |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
@@ -43,10 +43,11 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - Shows the company, location, job title, and the **work authorization status** (for example "Sponsorship explicitly unavailable").
 - **Posting completeness:** how many of the 8 core details the posting states. This describes the posting, not your eligibility.
 - Three quick insights: required qualifications, the deadline, and items to verify.
-- **View full analysis** opens the side panel; **Re-analyze page** scans again. Light and dark mode toggle.
+- **View full analysis** opens the side panel; **Save job** keeps it in the Saved tab; **Re-analyze page** scans again. Light and dark mode toggle.
 
 ### Side panel
-- Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Saved shows an explanatory empty state until its milestone lands.
+- Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**.
+- **Save job** next to the job title (and in the popup) keeps the analyzed posting in the **Saved** tab; it reads **Saved** once it's there.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
 - **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, see keyword coverage against the scanned posting, see which version to use, and get suggestions (see below). All of this runs in your browser and works offline.
@@ -104,6 +105,13 @@ Status: 🧪 implemented and tested against a fake backend only; not yet verifie
 - Results are kept in memory only. Switching version or posting, cancelling, or turning cloud AI off clears them, and a late reply is ignored.
 - No scores, ATS predictions, or hiring odds. AI can be wrong.
 
+### Saved applications
+The **Saved** tab is a simple application tracker. Everything stays in this browser and works offline.
+- **Save job** keeps a copy of the analysis (title, company, location, requirements, sponsorship wording, materials), so the job stays readable even if the posting is taken down. A posting can only be saved once.
+- Each saved job has a **status** (Interested, Preparing, Applied, Online assessment, Interview, Offer, Rejected, Withdrawn), a **deadline** (taken from the posting when it states one, and editable), the **resume used** (one of your resume versions; its name stays even if you later delete that version), and **notes** (up to 5,000 characters).
+- The list shows each job's status and deadline, most recently changed first. **Open posting** goes back to the original page; **Delete** asks once more before removing it.
+- Saving in the popup updates an open side panel straight away. **Delete all local data** removes saved jobs too.
+
 ### Skills across industries
 Skill recognition isn't limited to software roles. ApplyWise matches postings, resumes, and your profile against modular skill collections: transferable skills (communication, project management, Microsoft Office, and more) plus starter sets for technology, finance, accounting, marketing, consulting, healthcare, and supply chain. All collections are always on, so you never pick an industry and one profile works for postings in any field.
 - Synonyms map to one standard name: "JS" is JavaScript, "discounted cash flow" is DCF, "Epic EHR" is EHR.
@@ -159,7 +167,7 @@ src/
     background/     Service worker
     content/        Content script, injected only when you scan
   components/       Shared UI (evidence, states) and shadcn/ui primitives
-  domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility, resumes
+  domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility, resumes, saved jobs
   extraction/       Platform adapters, DOM readers, field rules
   skills/           Skill collections by industry, matching, normalization, profile skill parsing
   resume/           Resume file checks, PDF/DOCX text extraction, sections, coverage, version recommendation
@@ -167,9 +175,9 @@ src/
   ai/               AI requests, redaction, quote verification, merging, providers, resume feedback checks
   lib/              Summaries, formatting, utilities
   services/         Scanning, AI analysis, resume feedback session, permissions, tabs, data deletion
-  hooks/            React hooks (scan lifecycle, AI analysis, theme, resumes, resume feedback)
+  hooks/            React hooks (scan lifecycle, AI analysis, theme, resumes, resume feedback, saved jobs)
   state/            Zustand store shared by every extension context
-  storage/          chrome.storage adapter, IndexedDB database (analysis cache, resumes)
+  storage/          chrome.storage adapter, IndexedDB database (analysis cache, resumes, saved jobs)
 supabase/           Edge Functions (job analysis, resume feedback), shared AI contracts, database migration
 fixtures/pages/     Synthetic job pages for each supported platform
 fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)

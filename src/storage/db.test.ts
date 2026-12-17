@@ -24,20 +24,39 @@ beforeEach(() => {
   resetDbForTests()
 })
 
-describe('database v1 → v2', () => {
-  it('keeps cached analyses and adds the resumes store', async () => {
+describe('database upgrades', () => {
+  it('v1 → v3 keeps cached analyses and adds the resumes and saved jobs stores', async () => {
     ;(await createV1WithAnalysis()).close()
 
     const upgraded = await db()
     expect(upgraded.version).toBe(DB_VERSION)
-    expect([...upgraded.objectStoreNames].sort()).toEqual(['analyses', 'resumes'])
+    expect([...upgraded.objectStoreNames].sort()).toEqual(['analyses', 'resumes', 'savedJobs'])
     expect(upgraded.transaction('resumes').store.indexNames.contains('by-hash')).toBe(true)
+    expect(upgraded.transaction('savedJobs').store.indexNames.contains('by-url')).toBe(true)
     expect((await getCachedAnalysis('posting-1'))?.analysis).toEqual(analysis)
   })
 
-  it('creates both stores on a fresh install', async () => {
+  it('creates every store on a fresh install', async () => {
     const fresh = await db()
-    expect([...fresh.objectStoreNames].sort()).toEqual(['analyses', 'resumes'])
+    expect([...fresh.objectStoreNames].sort()).toEqual(['analyses', 'resumes', 'savedJobs'])
+  })
+
+  it('v2 → v3 keeps resume versions and cached analyses', async () => {
+    const v2 = await openDB(INDEXED_DB_NAME, 2, {
+      upgrade(database) {
+        database.createObjectStore('analyses', { keyPath: 'key' })
+        database.createObjectStore('resumes', { keyPath: 'id' }).createIndex('by-hash', 'contentHash')
+      },
+    })
+    await v2.put('analyses', { key: 'posting-1', analysis, createdAt: Date.now() })
+    await v2.put('resumes', { id: 'r1', contentHash: 'h1', name: 'Kept' })
+    v2.close()
+
+    const upgraded = await db()
+    expect(upgraded.version).toBe(3)
+    expect([...upgraded.objectStoreNames].sort()).toEqual(['analyses', 'resumes', 'savedJobs'])
+    expect((await upgraded.get('resumes', 'r1'))?.name).toBe('Kept')
+    expect((await getCachedAnalysis('posting-1'))?.analysis).toEqual(analysis)
   })
 
   it('reports a clear error when an older page blocks the upgrade, then recovers once it closes', async () => {

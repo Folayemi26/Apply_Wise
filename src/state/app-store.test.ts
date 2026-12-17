@@ -86,7 +86,7 @@ describe('app store', () => {
     const store = createAppStore()
     await whenHydrated(store)
     expect(store.getState().profile).toEqual(emptyProfile)
-    expect(store.getState().ui).toEqual({ section: 'eligibility', settingsOpen: false, profileOpen: false })
+    expect(store.getState().ui).toEqual({ section: 'eligibility', settingsOpen: false, profileOpen: false, savedJobId: null })
   })
 
   it('opens the profile and settings views one at a time', async () => {
@@ -97,6 +97,16 @@ describe('app store', () => {
     expect(store.getState().ui).toMatchObject({ profileOpen: true, settingsOpen: false })
     store.getState().showSection('overview')
     expect(store.getState().ui).toMatchObject({ profileOpen: false, settingsOpen: false })
+  })
+
+  it('opens a saved job in the Saved tab, closing other full-panel views', async () => {
+    const store = createAppStore()
+    await whenHydrated(store)
+    store.getState().setSettingsOpen(true)
+    store.getState().openSavedJob('job-1')
+    expect(store.getState().ui).toMatchObject({ section: 'saved', savedJobId: 'job-1', settingsOpen: false, profileOpen: false })
+    store.getState().openSavedJob(null)
+    expect(store.getState().ui).toMatchObject({ section: 'saved', savedJobId: null })
   })
 
   it('records cloud AI consent and switches back to local-only when withdrawn', async () => {

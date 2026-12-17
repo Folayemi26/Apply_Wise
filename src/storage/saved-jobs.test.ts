@@ -1,0 +1,168 @@
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { JobExtraction } from '@/domain/job'
+import { MAX_NOTES, MAX_SAVED_JOBS, SavedJobError, SavedJobSchema } from '@/domain/saved-job'
+import { buildJobExtraction } from '@/extraction/analyze'
+import { capturePage } from '@/extraction/capture'
+import { loadFixture } from '@/test/fixtures'
+import { db, resetDbForTests } from './db'
+import {
+  deleteSavedJob,
+  findSavedJob,
+  getSavedJob,
+  listSavedJobs,
+  newSavedJob,
+  onSavedJobsChanged,
+  saveJob,
+  updateSavedJob,
+} from './saved-jobs'
+
+function greenhouse(): JobExtraction {
+  const { href } = loadFixture('greenhouse-intern')
+  return buildJobExtraction(capturePage(document, href, true))
+}
+
+function withDeadline(job: JobExtraction, value: string | null): JobExtraction {
+  return {
+    ...job,
+    deadline: value ? { ...job.deadline, value, status: 'found' } : { ...job.deadline, value: null, status: 'not_found', evidence: [] },
+  }
+}
+
+async function codeOf(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof SavedJobError) return error.code
+    throw error
+  }
+  return 'ok'
+}
+
+const edit = { status: 'interested', deadline: null, notes: '', resume: null } as const
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory()
+  resetDbForTests()
+})
+
+describe('saving a job', () => {
+  it('keeps a full copy of the analysis, starts as Interested, and takes the posting deadline', async () => {
+    const job = greenhouse()
+    expect(job.deadline.value).toBe('2027-01-31')
+
+    const saved = await saveJob(job, { id: 'a', now: 1000 })
+    expect(saved).toMatchObject({
+      id: 'a',
+      url: job.canonicalUrl,
+      status: 'interested',
+      history: [{ status: 'interested', at: 1000 }],
+      deadline: '2027-01-31',
+      deadlineSource: 'posting',
+      notes: '',
+      resume: null,
+      savedAt: 1000,
+      updatedAt: 1000,
+    })
+    expect(saved.job).toEqual(job)
+    expect(SavedJobSchema.parse(await getSavedJob('a'))).toEqual(saved)
+  })
+
+  it('leaves the deadline empty when the posting has none or states an impossible date', () => {
+    expect(newSavedJob(withDeadline(greenhouse(), null)).deadline).toBeNull()
+    const impossible = newSavedJob(withDeadline(greenhouse(), '2027-02-30'))
+    expect(impossible.deadline).toBeNull()
+    expect(impossible.deadlineSource).toBeNull()
+  })
+
+  it('saves a posting only once, even if Save is pressed twice', async () => {
+    const job = greenhouse()
+    const [first, second] = await Promise.all([saveJob(job, { id: 'a' }), saveJob(job, { id: 'b' })])
+    expect(second.id).toBe(first.id)
+    expect(await listSavedJobs()).toHaveLength(1)
+    expect((await findSavedJob(job.canonicalUrl))?.id).toBe(first.id)
+  })
+
+  it(`stops at ${MAX_SAVED_JOBS} saved jobs and writes nothing`, async () => {
+    const database = await db()
+    const template = newSavedJob(greenhouse())
+    for (let i = 0; i < MAX_SAVED_JOBS; i++) {
+      await database.put('savedJobs', { ...template, id: `j${i}`, url: `https://example.com/jobs/${i}` })
+    }
+    expect(await codeOf(saveJob(greenhouse()))).toBe('limit_reached')
+    expect(await database.count('savedJobs')).toBe(MAX_SAVED_JOBS)
+  })
+
+  it('lists the most recently changed first', async () => {
+    const job = greenhouse()
+    await saveJob(job, { id: 'old', now: 1 })
+    await saveJob({ ...job, canonicalUrl: 'https://example.com/other' }, { id: 'new', now: 2 })
+    expect((await listSavedJobs()).map((saved) => saved.id)).toEqual(['new', 'old'])
+    await updateSavedJob('old', { ...edit, notes: 'touched' }, 3)
+    expect((await listSavedJobs()).map((saved) => saved.id)).toEqual(['old', 'new'])
+  })
+})
+
+describe('editing a saved job', () => {
+  it('records each new status in the history, and only when it changes', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1 })
+    await updateSavedJob('a', { ...edit, status: 'applied', deadline: '2027-01-31' }, 2)
+    await updateSavedJob('a', { ...edit, status: 'applied', deadline: '2027-01-31', notes: 'Referred by Sam' }, 3)
+    const saved = await updateSavedJob('a', { ...edit, status: 'interview', deadline: '2027-01-31' }, 4)
+    expect(saved.history).toEqual([
+      { status: 'interested', at: 1 },
+      { status: 'applied', at: 2 },
+      { status: 'interview', at: 4 },
+    ])
+    expect(saved.updatedAt).toBe(4)
+  })
+
+  it("marks a changed deadline as the user's, and a cleared one as none", async () => {
+    await saveJob(greenhouse(), { id: 'a' })
+    const kept = await updateSavedJob('a', { ...edit, deadline: '2027-01-31' })
+    expect(kept.deadlineSource).toBe('posting')
+    const moved = await updateSavedJob('a', { ...edit, deadline: '2027-02-15' })
+    expect(moved).toMatchObject({ deadline: '2027-02-15', deadlineSource: 'user' })
+    const cleared = await updateSavedJob('a', edit)
+    expect(cleared).toMatchObject({ deadline: null, deadlineSource: null })
+  })
+
+  it('stores notes and the resume used', async () => {
+    await saveJob(greenhouse(), { id: 'a' })
+    const saved = await updateSavedJob('a', { ...edit, notes: 'Recruiter: Dana', resume: { id: 'r1', name: 'Tech resume' } })
+    expect(saved).toMatchObject({ notes: 'Recruiter: Dana', resume: { id: 'r1', name: 'Tech resume' } })
+  })
+
+  it('refuses invalid edits without changing anything', async () => {
+    const original = await saveJob(greenhouse(), { id: 'a' })
+    expect(await codeOf(updateSavedJob('a', { ...edit, notes: 'x'.repeat(MAX_NOTES + 1) }))).toBe('invalid')
+    expect(await codeOf(updateSavedJob('a', { ...edit, deadline: '2027-13-01' }))).toBe('invalid')
+    expect(await codeOf(updateSavedJob('a', { ...edit, status: 'hired' as never }))).toBe('invalid')
+    expect(await getSavedJob('a')).toEqual(original)
+  })
+
+  it('reports a job that was deleted elsewhere', async () => {
+    expect(await codeOf(updateSavedJob('missing', edit))).toBe('not_found')
+  })
+})
+
+describe('deleting and change notices', () => {
+  it('deletes the whole record', async () => {
+    const job = greenhouse()
+    await saveJob(job, { id: 'a' })
+    await deleteSavedJob('a')
+    expect(await getSavedJob('a')).toBeUndefined()
+    expect(await findSavedJob(job.canonicalUrl)).toBeUndefined()
+  })
+
+  it('tells other open pages when saved jobs change', async () => {
+    let notices = 0
+    const stop = onSavedJobsChanged(() => notices++)
+    await saveJob(greenhouse(), { id: 'a' })
+    await updateSavedJob('a', edit)
+    await deleteSavedJob('a')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    stop()
+    expect(notices).toBe(3)
+  })
+})

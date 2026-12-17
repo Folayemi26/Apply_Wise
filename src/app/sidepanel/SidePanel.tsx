@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { CompanyTile } from '@/components/CompanyTile'
 import { ConsentGate } from '@/components/ConsentGate'
 import { LogoLockup } from '@/components/Logo'
+import { SaveJobButton } from '@/components/SaveJobButton'
 import { LoadingState } from '@/components/StateMessage'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -30,7 +31,7 @@ const SECTIONS: { id: SectionId; label: string; icon: ReactNode; content: () => 
   { id: 'saved', label: 'Saved', icon: <LayoutGrid />, content: () => <SavedJobsSection /> },
 ]
 
-function JobChip({ job, className }: { job: JobExtraction; className?: string }) {
+function JobChip({ job, action, className }: { job: JobExtraction; action?: ReactNode; className?: string }) {
   const meta = [job.company.value, job.location.value].filter(Boolean).join(' · ')
   return (
     <div className={`flex min-w-0 items-center gap-2.5 ${className ?? ''}`} data-testid="job-chip">
@@ -39,6 +40,7 @@ function JobChip({ job, className }: { job: JobExtraction; className?: string })
         <p className="truncate text-[13px] font-semibold">{job.title.value ?? 'Untitled job'}</p>
         {meta && <p className="text-muted-foreground truncate text-[11px]">{meta}</p>}
       </div>
+      {action && <div className="ml-auto shrink-0 pl-1">{action}</div>}
     </div>
   )
 }
@@ -55,17 +57,20 @@ export function SidePanel() {
   const profileOpen = useAppStore((s) => s.ui.profileOpen)
   const setProfileOpen = useAppStore((s) => s.setProfileOpen)
   const job = useAppStore((s) => s.current.extraction)
+  const ready = useAppStore((s) => s.current.status === 'ready')
+  const openSavedJob = useAppStore((s) => s.openSavedJob)
 
   if (!hydrated) return <LoadingState label="Loading ApplyWise" />
 
   const checklistCount = job ? checklistItems(job).length : 0
+  const saveAction = job && ready && accepted ? <SaveJobButton job={job} onOpen={(saved) => openSavedJob(saved.id)} /> : undefined
 
   return (
     <div className="bg-background flex min-h-screen flex-col">
       <header className="border-b">
         <div className="flex items-center gap-3 px-4 py-3 xs:px-5">
           <LogoLockup size={30} />
-          {job && <JobChip job={job} className="ml-auto hidden max-w-[22rem] xs:flex" />}
+          {job && <JobChip job={job} action={saveAction} className="ml-auto hidden max-w-[26rem] xs:flex" />}
           <div className={`flex items-center gap-0.5 ${job ? 'xs:ml-2 ml-auto' : 'ml-auto'}`}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -92,7 +97,7 @@ export function SidePanel() {
             </Button>
           </div>
         </div>
-        {job && <JobChip job={job} className="border-t px-4 py-2.5 xs:hidden" />}
+        {job && <JobChip job={job} action={saveAction} className="border-t px-4 py-2.5 xs:hidden" />}
       </header>
 
       {settingsOpen ? (
