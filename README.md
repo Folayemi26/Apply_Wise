@@ -30,7 +30,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.2 of 5: upload, parsing, versions, keyword coverage) |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.3a: upload, parsing, versions, keyword coverage, version recommendation) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -49,7 +49,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - Five tabs: **Overview**, **Eligibility**, **Resume**, **Checklist**, **Saved**. Saved shows an explanatory empty state until its milestone lands.
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
-- **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, and see keyword coverage against the scanned posting (see below).
+- **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, see keyword coverage against the scanned posting, and see which version to use (see below).
 - **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
@@ -74,154 +74,25 @@ The Resume tab keeps up to 10 resume versions in this browser. Nothing about a r
 - **Rename** or **delete** a version. Deleting removes both the original file and the text read from it.
 - **What ApplyWise read** shows the extracted text split into sections (contact, summary, education, experience, projects, skills). Section detection is deliberately conservative: only exact, known heading names start a section, and anything it can't confidently classify is labeled **Other** rather than guessed.
 - PDFs are read by pdf.js in a background worker that ships inside the extension; DOCX files by mammoth. Neither is downloaded from the internet.
-- **Keyword coverage:** with a posting scanned, pick a resume version to see each required and preferred skill the posting names as **Found** or **Missing**, with a summary such as "Required: 4 of 5 found · Preferred: 0 of 3 found". There is no single score. **Show quotes** gives the posting's sentence and the resume line (and its section) that mentions the skill. Skills the posting only mentions in passing are listed but not counted. Both sides use the same skills dictionary, so wording outside it isn't compared.
+- **Keyword coverage:** with a posting scanned, pick a resume version to see each required and preferred skill the posting names as **Skill detected** or **Skill not detected**, with a summary such as "Required: 4 of 5 detected · Preferred: 0 of 3 detected". A skill that isn't detected may still be one you have; ApplyWise only checks the resume's text. There is no single score. **Show quotes** gives the posting's sentence and the resume line (and its section) that mentions the skill. Skills the posting only mentions in passing are listed but not counted. Both sides use the same skill collections, so wording outside them isn't compared. **Requirements to review yourself** quotes any required or preferred requirement that names no recognized skill, so it's never silently dropped.
 - **Add these skills to my profile:** lists the recognized skills in the chosen resume that your profile doesn't have yet, all ticked. Untick any you don't want; nothing changes until you press **Add**. Existing profile skills are never removed, and the Eligibility comparison uses the updated list.
 
-Comparing all versions at once, recommending one, and suggestions are not built yet.
+### Choosing a version
+With a posting scanned, **Which version to use** suggests a default version. It is a **skill-coverage recommendation** only: it doesn't predict resume quality, ATS results, eligibility, or your chances of being hired.
+- Every version is checked against the same posting skills with the same skill collections. Versions are ranked by how many **required** skills were detected, then **preferred** skills. Skills only mentioned in passing don't count.
+- The card explains the default in plain sentences, for example "4 of 5 required skills detected, more than any other version (next best: 2 of 5)", and names skills detected only in that version. **Show excerpts** gives the posting's sentence and the resume line for each of them. A table lists every version with its Required and Preferred counts.
+- If versions tie on both counts, the newest upload is shown as the default (a fixed order if they were uploaded at the same time), and the card says the tie doesn't make it a better resume.
+- The suggestion never changes the version you picked in Keyword coverage. **Compare this version** switches it only when you click.
+- If some requirements name no recognized skill, the card says how many weren't counted and points to Keyword coverage.
+- With one version, the card shows its counts. A version ApplyWise read no text from is listed but not ranked; one with no detected headings is still ranked on its whole text, with a note. If the posting names no recognized skills, there is no recommendation.
 
-### Sponsorship intelligence
-ApplyWise classifies only what the posting says explicitly:
+Suggestions for a resume are not built yet.
 
-| Classification | When |
-| --- | --- |
-| Sponsorship explicitly available | A sentence offers sponsorship ("visa sponsorship is available", "sponsors H-1B visas") |
-| Sponsorship explicitly unavailable | A sentence refuses it ("unable to sponsor", "without the need for current or future sponsorship") |
-| Authorization restrictions present | Citizenship, permanent residency, clearance, export control, or CPT/OPT exclusions, with no sponsorship statement |
-| Not specified or unclear | Nothing explicit, or contradictory statements (shown as **Needs verification** with every quote) |
-
-It also reports each of these separately, with quotes: current work authorization, future sponsorship, citizenship, permanent authorization, CPT, OPT, STEM OPT, H-1B, security clearance, export control, and the application's screening questions.
-
-Deliberately not inferred: a generic "must be authorized to work" line does not mean "no sponsorship"; a question asking whether you need sponsorship is not a policy; CPT or OPT is never "accepted" just because the posting doesn't forbid it; past hiring of visa holders is not a policy.
-
-### Optional AI analysis
-Off by default. When a backend is configured and you turn it on in Settings:
-- Only the posting text and visible question labels are sent. Emails and phone numbers are removed first. Your profile, resumes, and form answers are never sent.
-- The model must quote the posting for every claim. Any claim whose quote isn't found word for word in the posting is discarded, and the UI shows how many were removed.
-- Rule results always win. AI can fill a field the rules left open; if AI disagrees with an explicit rule result, the field shows **Needs verification**.
-- Posting text is treated as untrusted data, so instructions hidden in a job description can't steer the analysis.
-- Results are cached in your browser for 7 days per version of the posting; **Refresh analysis** re-runs it.
-
-### Extracted fields
-Job title, company, job ID, canonical URL, location, employment type, work arrangement, start date, duration, application deadline, salary, education requirements, graduation window, GPA, experience, required and preferred skills, responsibilities, work authorization statements, and application questions and uploads (with required/optional status, accepted file types, and word limits).
-
-## Supported platforms
-
-| Platform | Support | Notes |
-| --- | --- | --- |
-| Greenhouse (`boards.greenhouse.io`, `job-boards.greenhouse.io`) | Full | Job posting and application form on the same page |
-| Lever (`jobs.lever.co`) | Full | Posting page; the separate `/apply` page is scanned as its own page |
-| Ashby (`jobs.ashbyhq.com`) | Full | Waits for client-side rendering |
-| Workday (`*.myworkdayjobs.com`) | Partial | Job detail pages only; company name usually isn't shown on the page |
-| LinkedIn (`linkedin.com/jobs`) | Partial | Job view and search detail pane; Easy Apply forms are not inspected |
-| Other company career sites | Partial | Uses schema.org `JobPosting` data when present, otherwise the main page content |
-
-### Known limitations
-- Job boards change their page layouts. The adapters are tested against fixture pages modeled on each platform's markup, not live sites, so a selector may need updating after a site redesign.
-- Greenhouse postings embedded inside an iframe on a company's own site are not read yet.
-- ApplyWise only sees the application step currently on screen. It can't know about later steps until you reach them and rescan.
-- If a tab navigates to a different website that ApplyWise has no access to, the "page changed" banner may not appear.
-- Dates without a year (for example "Apply by March 1") are marked **Needs verification** rather than guessed.
-- Sponsorship rules recognise common English phrasings. Unusual wording falls back to **Not specified**, never to a guess.
-- The Edge Function is covered by unit tests of its prompt and parsing logic, but it has not yet been run against the live OpenAI API.
-- Resume comparison, saved jobs, and checking off checklist items are not available yet (see the status table).
-- Resume text is read from the PDF's text layer. Scanned resumes, unusual layouts (such as multi-column PDFs), and headings outside the known list may be split imperfectly; check **What ApplyWise read**.
-- The eligibility comparison only sees requirements the extractor recognized. Skills outside the built-in skills dictionary are not compared.
-
-## Privacy
-
-- **Nothing is read until you ask.** ApplyWise uses Chrome's `activeTab` permission, so it can only read a tab after you click its icon there. It requests no site access at install time.
-- **Optional site access.** You can allow automatic rescans on Greenhouse, Lever, Ashby, Workday, or LinkedIn individually. Chrome asks you each time.
-- **Form answers stay private.** ApplyWise reads application question labels only, never what you typed. It skips contact fields, hidden fields, and anything asking for passwords, Social Security numbers, passport or ID numbers, dates of birth, or financial details.
-- **Local by default.** Everything is stored in your browser, including your optional profile and your resume files and their text, none of which is sent to the AI backend. Settings → Delete all local data removes all of it.
-- **AI is opt-in.** With AI on, only the public posting text and question labels are sent, with emails and phone numbers removed. The OpenAI key stays on the server.
-- **Not legal advice.** Results are informational and are not an official eligibility or immigration determination. Verify with the employer or your school's designated school official (DSO).
-
-A full privacy policy will be published with Milestone 7.
-
-## Tech stack
-
-| Area | Technology |
-| --- | --- |
-| Language | TypeScript |
-| UI | React, Tailwind CSS, shadcn/ui, Lucide icons |
-| Extension | Chrome Manifest V3, Side Panel API, Scripting API, Vite + CRXJS |
-| State | Zustand, synced across popup, side panel, and service worker via `chrome.storage` |
-| Validation | Zod |
-| Storage | Chrome Storage (state and settings), IndexedDB (cached AI analyses, resume files and text) |
-| Resume parsing | pdf.js (`pdfjs-dist`) with its worker bundled in the extension, mammoth for DOCX |
-| Backend | Supabase Edge Function (`analyze-job`); PostgreSQL schema and Auth are prepared for sync |
-| AI | OpenAI Responses API with strict structured outputs, validated with Zod |
-| Testing | Vitest (unit), Playwright (browser tests that load the built extension) |
-
-## Getting started
-
-### Prerequisites
-- [Node.js](https://nodejs.org/) 20 or newer and npm
-- Google Chrome 116 or newer
-
-### Install
-
-```bash
-git clone https://github.com/Folayemi26/Apply_Wise.git
-```
-
-```bash
-cd Apply_Wise
-```
-
-```bash
-npm install
-```
-
-### Build and load in Chrome
-
-```bash
-npm run build
-```
-
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the `dist` folder.
-4. Pin ApplyWise from the extensions menu, open a job posting, and click the icon.
-
-### Develop with hot reload
-
-```bash
-npm run dev
-```
-
-Load the `dist` folder as an unpacked extension (same steps as above). Changes to the popup and side panel reload automatically while the dev server runs.
-
-### Environment variables
-
-Copy `.env.example` to `.env`. Both values are optional; without them ApplyWise runs in local-only mode (rules only, no AI).
-
-| Variable | Purpose |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Your Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | The project's public anon key (safe to bundle) |
-
-### Backend setup (optional AI analysis)
-
-Requires the [Supabase CLI](https://supabase.com/docs/guides/cli).
-
-```bash
-supabase link --project-ref <your-project-ref>
-```
-
-```bash
-supabase secrets set OPENAI_API_KEY=<your-openai-key>
-```
-
-```bash
-supabase functions deploy analyze-job
-```
-
-```bash
-supabase db push
-```
-
-`OPENAI_MODEL` is optional (defaults to `gpt-4.1-mini`). The migration in `supabase/migrations` creates `profiles`, `saved_jobs`, and `applications` with row level security, ready for account sync in a later milestone. Then set the two `VITE_` variables, rebuild, and turn on AI analysis in Settings.
+### Skills across industries
+Skill recognition isn't limited to software roles. ApplyWise matches postings, resumes, and your profile against modular skill collections: transferable skills (communication, project management, Microsoft Office, and more) plus starter sets for technology, finance, accounting, marketing, consulting, healthcare, and supply chain. All collections are always on, so you never pick an industry and one profile works for postings in any field.
+- Synonyms map to one standard name: "JS" is JavaScript, "discounted cash flow" is DCF, "Epic EHR" is EHR.
+- The collections are starter sets, not exhaustive lists. A requirement that names nothing they recognize is listed for you to review, never discarded.
+- In **Your profile**, skills ApplyWise recognizes are saved under their standard names. Anything else is saved as you typed it, tagged **Unrecognized**, and not compared with postings.
 
 ## Testing
 
@@ -251,8 +122,9 @@ src/
     content/        Content script, injected only when you scan
   components/       Shared UI (evidence, states) and shadcn/ui primitives
   domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility, resumes
-  extraction/       Platform adapters, DOM readers, field rules, skills dictionary
-  resume/           Resume file checks, PDF/DOCX text extraction, section detection
+  extraction/       Platform adapters, DOM readers, field rules
+  skills/           Skill collections by industry, matching, normalization, profile skill parsing
+  resume/           Resume file checks, PDF/DOCX text extraction, sections, coverage, version recommendation
   rules/            Sponsorship classification and eligibility engines
   ai/               AI request building, quote verification, merging, provider
   lib/              Summaries, formatting, utilities

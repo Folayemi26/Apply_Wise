@@ -46,13 +46,13 @@ test('keyword coverage quotes both sides, and skills reach the profile only when
 
   // The newest version is compared by default.
   await expect(card.getByLabel('Resume version')).toHaveValue(/.+/)
-  await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 2 of 5 found · Preferred: 0 of 3 found')
+  await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 2 of 5 detected · Preferred: 0 of 3 detected')
 
   await card.getByLabel('Resume version').selectOption({ label: 'resume-text' })
-  await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 4 of 5 found · Preferred: 0 of 3 found')
-  await expect(card.getByTestId('coverage-Python').getByTestId('coverage-status')).toHaveText('Found')
-  await expect(card.getByTestId('coverage-C++').getByTestId('coverage-status')).toHaveText('Missing')
-  await expect(card.getByTestId('coverage-Docker').getByTestId('coverage-status')).toHaveText('Missing')
+  await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 4 of 5 detected · Preferred: 0 of 3 detected')
+  await expect(card.getByTestId('coverage-Python').getByTestId('coverage-status')).toHaveText('Skill detected')
+  await expect(card.getByTestId('coverage-C++').getByTestId('coverage-status')).toHaveText('Skill not detected')
+  await expect(card.getByTestId('coverage-Docker').getByTestId('coverage-status')).toHaveText('Skill not detected')
 
   // Quotes from the posting and from the resume line, with where each came from.
   await card.getByRole('button', { name: 'Show quotes for Python' }).click()
@@ -61,7 +61,7 @@ test('keyword coverage quotes both sides, and skills reach the profile only when
   await expect(python).toContainText('“Python, Java, TypeScript, React, SQL, Git, Linux”')
   await expect(python).toContainText('Resume · Section "Technical Skills"')
   await card.getByRole('button', { name: 'Show quotes for C++' }).click()
-  await expect(card.getByTestId('coverage-C++')).toContainText('Not found in this resume.')
+  await expect(card.getByTestId('coverage-C++')).toContainText("Not detected in this resume's text. That doesn't mean you don't have this skill.")
 
   // Cancel changes nothing.
   await card.getByRole('button', { name: 'Add these skills to my profile' }).click()

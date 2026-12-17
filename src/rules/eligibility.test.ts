@@ -75,6 +75,11 @@ describe('assessEligibility: fixtures', () => {
     expect(result.recommendation).toBe('possible_gaps')
   })
 
+  it('Greenhouse: unrecognized profile skills are saved but never matched', () => {
+    const result = assess('greenhouse-intern', { ...strongStudent, skills: ['Python', 'Wound care', 'java-ish'], workAuthorization: 'citizen' })
+    expect(result.results.find((r) => r.id === 'skills-required')?.reasoning).toMatch(/Not in your profile: Java, C\+\+, Linux, Git/)
+  })
+
   it('Lever, F-1 on STEM OPT: sponsorship available and STEM OPT accepted', () => {
     const result = assess('lever-newgrad', { degreeLevel: 'bachelor', workAuthorization: 'f1_stem_opt' })
     expect(statuses(result)).toMatchObject({ 'auth-sponsorship': 'met', 'auth-stem-opt': 'met', education: 'met' })

@@ -9,17 +9,27 @@ import { NativeSelect } from '@/components/ui/native-select'
 import type { ResumeSummary } from '@/domain/resume'
 import { assessCoverage, type CoverageTier, type SkillCoverage, tierTotal } from '@/resume/coverage'
 import { skillsToOffer } from '@/resume/profile-skills'
+import { unrecognizedRequirements } from '@/resume/requirements'
 import { useAppStore } from '@/state/use-app-store'
 
 const TIER_LABELS: Record<CoverageTier, string> = { required: 'Required', preferred: 'Preferred' }
 
 /** Which skills the scanned posting names, and where (if anywhere) the chosen resume shows them. */
-export function KeywordCoverage({ resumes }: { resumes: ResumeSummary[] }) {
+export function KeywordCoverage({
+  resumes,
+  selectedId,
+  onSelect,
+}: {
+  resumes: ResumeSummary[]
+  /** The version to compare; the newest when null or no longer stored. */
+  selectedId: string | null
+  onSelect: (id: string) => void
+}) {
   const job = useAppStore((s) => s.current.extraction)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectId = useId()
   const resume = resumes.find((r) => r.id === selectedId) ?? resumes[0]
   const coverage = useMemo(() => (job && resume ? assessCoverage(job, resume) : null), [job, resume])
+  const toReview = useMemo(() => (job ? unrecognizedRequirements(job) : []), [job])
 
   if (!resume) return null
 
@@ -35,7 +45,7 @@ export function KeywordCoverage({ resumes }: { resumes: ResumeSummary[] }) {
             <Label htmlFor={selectId} className="text-[13px]">
               Resume version
             </Label>
-            <NativeSelect id={selectId} value={resume.id} onChange={(event) => setSelectedId(event.target.value)}>
+            <NativeSelect id={selectId} value={resume.id} onChange={(event) => onSelect(event.target.value)}>
               {resumes.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
@@ -58,7 +68,7 @@ export function KeywordCoverage({ resumes }: { resumes: ResumeSummary[] }) {
             <p className="text-[13px] font-medium" data-testid="coverage-summary">
               {(['required', 'preferred'] as const)
                 .filter((tier) => tierTotal(coverage.tiers[tier]) > 0)
-                .map((tier) => `${TIER_LABELS[tier]}: ${coverage.tiers[tier].found.length} of ${tierTotal(coverage.tiers[tier])} found`)
+                .map((tier) => `${TIER_LABELS[tier]}: ${coverage.tiers[tier].found.length} of ${tierTotal(coverage.tiers[tier])} detected`)
                 .join(' · ') || 'The posting only mentions skills in passing.'}
             </p>
             {(['required', 'preferred'] as const).map((tier) =>
@@ -79,6 +89,23 @@ export function KeywordCoverage({ resumes }: { resumes: ResumeSummary[] }) {
               </p>
             )}
           </>
+        )}
+
+        {toReview.length > 0 && (
+          <section className="space-y-1.5" aria-label="Requirements to review yourself" data-testid="requirements-to-review">
+            <p className="eyebrow">Requirements to review yourself</p>
+            <p className="text-muted-foreground text-[12.5px] leading-snug">
+              ApplyWise doesn't recognize a skill in these, so they aren't counted. Check that your resume covers them.
+            </p>
+            <ul className="space-y-2">
+              {toReview.map((item) => (
+                <li key={`${item.kind}|${item.evidence.text}`} className="space-y-1">
+                  <Badge variant="neutral">{TIER_LABELS[item.kind]}</Badge>
+                  <EvidenceQuote evidence={item.evidence} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <p className="text-muted-foreground text-[12.5px] leading-snug">
@@ -104,7 +131,7 @@ function SkillRow({ item }: { item: SkillCoverage }) {
         )}
         <span className="min-w-0 flex-1 text-[14px] font-medium">{item.name}</span>
         <Badge variant={item.found ? 'success' : 'neutral'} data-testid="coverage-status">
-          {item.found ? 'Found' : 'Missing'}
+          {item.found ? 'Skill detected' : 'Skill not detected'}
         </Badge>
         <Button
           variant="ghost"
@@ -123,7 +150,7 @@ function SkillRow({ item }: { item: SkillCoverage }) {
           {item.found ? (
             item.resumeEvidence.map((evidence) => <EvidenceQuote key={`${evidence.location}|${evidence.text}`} evidence={evidence} />)
           ) : (
-            <p className="text-muted-foreground text-[12.5px]">Not found in this resume.</p>
+            <p className="text-muted-foreground text-[12.5px]">Not detected in this resume's text. That doesn't mean you don't have this skill.</p>
           )}
         </div>
       )}

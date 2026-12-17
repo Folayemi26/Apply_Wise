@@ -236,8 +236,8 @@ Status: ✅ implemented (Milestone 4).
 ## Resume versions
 
 Status: ✅ implemented (Milestone 5, part 5.1: upload, parsing, sections,
-versions). Keyword coverage is below; comparing all versions and
-recommending one are 🔜 M5.
+versions). Keyword coverage and version recommendation are below;
+truthful suggestions are 🔜 M5.
 
 1. **Checks before reading.** `readResumeFile` (`src/resume/parse.ts`) refuses
    empty files and files over 5 MB, then identifies the format by its bytes
@@ -278,12 +278,47 @@ recommending one are 🔜 M5.
    messages. Nothing about a resume is sent over the network; a browser test
    records every request and checks there are none.
 
+## Skill recognition
+
+Status: ✅ implemented (Milestone 5, part 5.3a). Industry-agnostic and
+extensible; no AI is needed for basic matching.
+
+1. **Collections.** `src/skills/collections/` holds one `SkillCollection` per
+   domain: `technology`, `general` (transferable skills), `finance`,
+   `accounting`, `marketing`, `consulting`, `healthcare`, and `supply_chain`.
+   Each skill has a standard name, aliases, optional case-insensitive
+   phrases, and boundary rules. Every collection is always active, so no
+   industry is chosen and one profile serves any posting. The sets are
+   starters; adding a field is one new file listed in `COLLECTIONS`. A test
+   fails if two skills share a name or a term.
+2. **Normalization.** `canonicalSkill` maps a whole term to its standard name
+   ignoring case, spacing, and hyphens (case-sensitive acronyms must be typed
+   as written). Matching in text uses the same names, aliases, and phrases.
+3. **Recognizers.** `SkillRecognizer` is the seam for matching:
+   `dictionaryRecognizer` is the default and only one today, and
+   `recognizeSkills` merges any recognizers in reading order without
+   duplicates. A future contextual or AI-assisted recognizer can be added
+   beside it; nothing basic depends on it. `findSkills` and
+   `findSkillMatches` (re-exported from `src/extraction/skills.ts`) build on
+   it, so postings, resumes, and the profile use identical rules.
+4. **Unrecognized requirements.** `unrecognizedRequirements`
+   (`src/resume/requirements.ts`) returns required or preferred
+   qualifications that name no recognized skill and aren't wholly checked by
+   other rules (education, graduation, GPA, authorization). They are quoted in
+   Keyword coverage for review and counted in the recommendation's reasons,
+   never scored or dropped. Computed on demand; no schema change.
+5. **Profile skills.** `parseProfileSkills` keeps entries in typed order:
+   known skills become standard names, entries containing known skills keep
+   those, and anything else is saved as typed (up to 60 characters).
+   `isRecognizedSkill` lets the UI tag the rest **Unrecognized**; they are
+   never matched against postings.
+
 ## Keyword coverage
 
 Status: ✅ implemented (Milestone 5, part 5.2).
 
-1. **Matching.** `findSkillMatches` (`src/extraction/skills.ts`) finds every
-   mention of a dictionary skill with the same patterns `findSkills` uses for
+1. **Matching.** `findSkillMatches` (`src/skills`) finds every
+   mention of a recognized skill with the same patterns `findSkills` uses for
    postings, so aliases ("JS" for JavaScript) and boundaries ("C" never
    matches "C-suite") are identical on both sides.
 2. **Comparison.** `assessCoverage` (`src/resume/coverage.ts`) takes the
@@ -302,6 +337,35 @@ Status: ✅ implemented (Milestone 5, part 5.2).
    `mergeSkills`, which keeps every existing skill and its order and skips
    repeats. The eligibility comparison then uses the updated profile.
 
+## Version recommendation
+
+Status: ✅ implemented (Milestone 5, part 5.3a). A skill-coverage recommendation only: it does not
+predict resume quality, ATS results, eligibility, or hiring likelihood, and the UI says so.
+
+1. **Counting.** `recommendResume` (`src/resume/recommend.ts`) runs
+   `assessCoverage` for every stored version against the same posting skills
+   and keeps one row per version: required and preferred skills detected out
+   of the posting's totals, plus each detected skill with its posting and
+   first resume excerpt. `mentioned` skills are not counted.
+2. **Read issues.** A version with no text gets `readIssue` `no_text` and is
+   listed but never ranked (status `no_text` if none can be read). One with no
+   detected headings gets `no_sections` and is still ranked, since matching
+   uses the whole text.
+3. **Ranking.** More required skills detected wins; preferred skills break a
+   required tie; then the newest `uploadedAt`; then `id`, so equal timestamps
+   still give a stable result. `tieBreak` (`newest | fixed_order`) and
+   `tiedWith` let the card state the tie.
+4. **Reasons.** Plain sentences built only from counts and skill names, in
+   "detected" wording; nothing says a skill is missing or lacking.
+   `distinguishing` lists skills detected only in the pick, with excerpts. On
+   a tie it is empty, because naming only the pick's unique skills would make
+   it look better.
+5. **Statuses.** `recommended`, `single`, `no_skills` (card hidden), and
+   `no_text`. Computed on demand and never stored.
+6. **UI.** `VersionRecommendation` sits above `KeywordCoverage`. The selected
+   version is held in `ResumeSection`; the recommendation never changes it,
+   and **Compare this version** sets it only on click.
+
 ## Source layout
 
 | Path | Responsibility | Status |
@@ -312,15 +376,16 @@ Status: ✅ implemented (Milestone 5, part 5.2).
 | `src/components/ui` | shadcn/ui primitives | ✅ |
 | `src/components` | Shared feature components (evidence, badges, states, consent) | ✅ |
 | `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility, resume | ✅ (tracker 🔜 M6) |
-| `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, skills, form scanner | ✅ |
-| `src/rules` | Deterministic sponsorship and eligibility engines | ✅ (resume matching 🔜 M5, change detection 🔜 M6) |
+| `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, form scanner | ✅ |
+| `src/skills` | Skill collections by industry, recognizers, normalization, profile skill parsing | ✅ (more collections over time) |
+| `src/rules` | Deterministic sponsorship and eligibility engines | ✅ (change detection 🔜 M6) |
 | `src/ai` | Provider interface, Supabase provider, redaction, quote verification, merge logic | 🧪 |
 | `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
 | `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
 | `src/storage` | chrome.storage adapter; IndexedDB database (`src/storage/db.ts`), analysis cache, resume versions | ✅ |
-| `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions | ✅ (version recommendation 🔜 M5) |
+| `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions, version recommendation | ✅ (truthful suggestions 🔜 M5) |
 | `src/test` | Vitest setup, Chrome API mock, fixtures | ✅ |
 | `supabase/functions` | `analyze-job` Edge Function and the shared AI request/response contract | 🧪 |
 | `supabase/migrations` | Postgres schema (`profiles`, `saved_jobs`, `applications`) with RLS | 🧱 |
@@ -349,8 +414,9 @@ Status: ✅ implemented (Milestone 5, part 5.2).
   STEM OPT, H-1B, clearance, export control, screening questions), each with
   evidence. Computed on demand, not stored.
 - ✅ **Profile**: degree level, fields of study, enrollment, graduation
-  month, GPA and scale, years of experience, skills, and work authorization.
-  Every field is nullable or empty.
+  month, GPA and scale, years of experience, skills (standard names, plus
+  unrecognized skills kept as typed), and work authorization. Every field is
+  nullable or empty.
 - ✅ **Eligibility**: per-requirement `met | potential_gap | not_met |
   unknown`, required vs preferred, reasoning, and evidence from both the
   posting and the profile. Overall recommendation `meets | possible_gaps |
@@ -364,6 +430,11 @@ Status: ✅ implemented (Milestone 5, part 5.2).
   the posting's evidence, and up to two resume quotes; grouped into required
   and preferred tiers plus uncounted mentions. Computed on demand, not
   stored.
+- ✅ **Version recommendation**: one row per version (required and
+  preferred detected and total, detected skills with excerpts, read issue),
+  the default id, status (`recommended | single | no_skills | no_text`),
+  reasons, tie break (`newest | fixed_order`), and distinguishing skills.
+  Computed on demand, not stored.
 - 🔜 M6 **Saved job**: snapshot of the above plus status, deadline, notes,
   selected resume, checklist progress, content hash for change detection,
   history.
@@ -399,6 +470,6 @@ delete the database, the `blocking` handler closes this page's connection.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.2 of 5 done: upload, parsing, section detection, versions, keyword coverage) |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.3a done: upload, parsing, section detection, versions, keyword coverage, version recommendation) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

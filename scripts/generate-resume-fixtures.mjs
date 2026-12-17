@@ -229,6 +229,8 @@ mkdirSync(OUT, { recursive: true })
 const files = {
   'resume-text.pdf': buildPdf(textPdf(TEXT_RESUME)),
   'resume-data.docx': docx(DOCX_RESUME),
+  // The same resume as a DOCX: it shows exactly the same skills, so it ties with resume-text.pdf.
+  'resume-text-copy.docx': docx(TEXT_RESUME),
   'resume-no-headings.docx': docx(NO_HEADINGS),
   'resume-scanned.pdf': buildPdf(imageOnlyPdf()),
   'resume-encrypted.pdf': encryptedPdf(TEXT_RESUME, 'secret', 'owner-secret'),

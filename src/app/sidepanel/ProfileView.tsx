@@ -10,7 +10,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { DegreeLevelSchema } from '@/domain/job'
 import { emptyProfile, type Profile, ProfileSchema, WORK_AUTHORIZATION_LABELS, WorkAuthorizationSchema } from '@/domain/profile'
-import { findSkills } from '@/extraction/skills'
+import { isRecognizedSkill, parseProfileSkills } from '@/skills'
 import { DEGREE_LABELS } from '@/lib/format'
 import { useAppStore } from '@/state/use-app-store'
 
@@ -43,8 +43,8 @@ function toDraft(profile: Profile): Draft {
 
 const number = (text: string) => (text.trim() === '' ? null : Number(text))
 
-/** Skills are matched against the dictionary, so "JS" and "JavaScript" both become "JavaScript". */
-const parseSkills = (text: string) => findSkills(text.replace(/[,;\n]/g, ' , '))
+/** Known skills become their standard names ("JS" → "JavaScript"); unknown ones are kept as typed. */
+const parseSkills = parseProfileSkills
 
 function fromDraft(draft: Draft) {
   const gpa = number(draft.gpa)
@@ -96,7 +96,7 @@ export function ProfileView({ onBack }: { onBack: () => void }) {
     setSaved(false)
   }
   const parsed = fromDraft(draft)
-  const recognizedSkills = parseSkills(draft.skills)
+  const skills = parseSkills(draft.skills)
 
   return (
     <div className="space-y-4">
@@ -166,16 +166,32 @@ export function ProfileView({ onBack }: { onBack: () => void }) {
             <Field id="experience" label="Years of relevant experience" hint="Internships and part-time roles count; leave empty to skip.">
               <Input id="experience" type="number" inputMode="decimal" min="0" step="0.5" value={draft.yearsExperience} onChange={set('yearsExperience')} className="w-28" />
             </Field>
-            <Field id="skills" label="Skills" hint="Separate with commas. Only recognized skills are compared.">
+            <Field id="skills" label="Skills" hint="Separate with commas. Recognized skills are compared; others are saved for your reference.">
               <Textarea id="skills" value={draft.skills} onChange={set('skills')} placeholder="Python, SQL, React" />
             </Field>
-            {recognizedSkills.length > 0 && (
+            {skills.some(isRecognizedSkill) && (
               <div className="flex flex-wrap gap-1.5" data-testid="recognized-skills">
-                {recognizedSkills.map((skill) => (
+                {skills.filter(isRecognizedSkill).map((skill) => (
                   <Badge key={skill} variant="violet">
                     {skill}
                   </Badge>
                 ))}
+              </div>
+            )}
+            {skills.some((skill) => !isRecognizedSkill(skill)) && (
+              <div className="space-y-1.5" data-testid="unrecognized-skills">
+                <p className="text-muted-foreground text-[12.5px] leading-snug">
+                  Not in ApplyWise's skills list yet. Saved, but not compared with postings.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {skills
+                    .filter((skill) => !isRecognizedSkill(skill))
+                    .map((skill) => (
+                      <Badge key={skill} variant="neutral">
+                        {skill} <span className="font-normal opacity-80">· Unrecognized</span>
+                      </Badge>
+                    ))}
+                </div>
               </div>
             )}
           </CardContent>

@@ -1,4 +1,4 @@
-import { ChevronDown, FileText, FileUp, Lightbulb, Lock, Pencil, Scale, Trash2, X } from 'lucide-react'
+import { ChevronDown, FileText, FileUp, Lightbulb, Lock, Pencil, Sparkles, Trash2, X } from 'lucide-react'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Badge } from '@/components/ui/badge'
@@ -9,10 +9,11 @@ import { MAX_RESUME_BYTES, MAX_RESUMES, type ResumeSection as Section, type Resu
 import { useResumes } from '@/hooks/use-resumes'
 import { detectedKinds } from '@/resume/sections'
 import { KeywordCoverage } from './KeywordCoverage'
+import { VersionRecommendation } from './VersionRecommendation'
 
 const COMING_NEXT: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <Scale />, title: 'Compare against this job', text: 'See which required and preferred qualifications each version shows.' },
   { icon: <Lightbulb />, title: 'Truthful suggestions', text: 'Ways to surface experience you already have. Never invented credentials.' },
+  { icon: <Sparkles />, title: 'Opt-in AI feedback', text: 'Feedback on a resume version, only if you turn it on and choose to send it.' },
 ]
 
 function formatSize(bytes: number) {
@@ -27,6 +28,9 @@ function formatDate(timestamp: number) {
 export function ResumeSection() {
   const { resumes, loading, reading, error, clearError, upload, rename, remove } = useResumes()
   const inputRef = useRef<HTMLInputElement>(null)
+  const coverageRef = useRef<HTMLDivElement>(null)
+  // Shared by the recommendation and coverage cards, so "Compare this version" opens it below.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const full = resumes.length >= MAX_RESUMES
 
   return (
@@ -86,7 +90,20 @@ export function ResumeSection() {
         </p>
       )}
 
-      {resumes.length > 0 && <KeywordCoverage resumes={resumes} />}
+      {resumes.length > 0 && (
+        <>
+          <VersionRecommendation
+            resumes={resumes}
+            onCompare={(id) => {
+              setSelectedId(id)
+              coverageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+          <div ref={coverageRef} className="scroll-mt-3">
+            <KeywordCoverage resumes={resumes} selectedId={selectedId} onSelect={setSelectedId} />
+          </div>
+        </>
+      )}
 
       <ul className="space-y-3" aria-label="Resume versions">
         {resumes.map((resume) => (

@@ -42,7 +42,7 @@ export const ProfileSchema = z.object({
     .refine((gpa) => gpa.value <= gpa.scale, { message: 'GPA cannot be higher than its scale' })
     .nullable(),
   yearsExperience: z.number().min(0).max(60).nullable(),
-  /** Canonical names from the skills dictionary (`SKILL_NAMES`). */
+  /** Standard skill names (`SKILL_NAMES`), plus any unrecognized skills kept as typed. */
   skills: z.array(z.string()).max(200),
   workAuthorization: WorkAuthorizationSchema.nullable(),
 })
