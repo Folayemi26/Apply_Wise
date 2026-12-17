@@ -1,4 +1,4 @@
-import { ChevronDown, FileText, FileUp, Lightbulb, Lock, Pencil, Sparkles, Trash2, X } from 'lucide-react'
+import { ChevronDown, FileText, FileUp, Lock, Pencil, Sparkles, Trash2, X } from 'lucide-react'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Badge } from '@/components/ui/badge'
@@ -9,10 +9,10 @@ import { MAX_RESUME_BYTES, MAX_RESUMES, type ResumeSection as Section, type Resu
 import { useResumes } from '@/hooks/use-resumes'
 import { detectedKinds } from '@/resume/sections'
 import { KeywordCoverage } from './KeywordCoverage'
+import { ResumeSuggestions } from './ResumeSuggestions'
 import { VersionRecommendation } from './VersionRecommendation'
 
 const COMING_NEXT: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <Lightbulb />, title: 'Truthful suggestions', text: 'Ways to surface experience you already have. Never invented credentials.' },
   { icon: <Sparkles />, title: 'Opt-in AI feedback', text: 'Feedback on a resume version, only if you turn it on and choose to send it.' },
 ]
 
@@ -29,7 +29,7 @@ export function ResumeSection() {
   const { resumes, loading, reading, error, clearError, upload, rename, remove } = useResumes()
   const inputRef = useRef<HTMLInputElement>(null)
   const coverageRef = useRef<HTMLDivElement>(null)
-  // Shared by the recommendation and coverage cards, so "Compare this version" opens it below.
+  // Shared by the recommendation, coverage, and suggestions cards, so "Compare this version" opens it below.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const full = resumes.length >= MAX_RESUMES
 
@@ -102,6 +102,7 @@ export function ResumeSection() {
           <div ref={coverageRef} className="scroll-mt-3">
             <KeywordCoverage resumes={resumes} selectedId={selectedId} onSelect={setSelectedId} />
           </div>
+          <ResumeSuggestions resumes={resumes} selectedId={selectedId} />
         </>
       )}
 

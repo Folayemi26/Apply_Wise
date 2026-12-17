@@ -30,11 +30,13 @@ export interface CoverageResult {
 
 const MAX_QUOTES = 2
 
-function sectionLocation(section: ResumeSection) {
+/** Where a resume section sits, for evidence quotes. */
+export function sectionLocation(section: ResumeSection) {
   return section.heading ? `Section "${section.heading}"` : section.kind === 'contact' ? 'Top of resume' : 'Before the first heading'
 }
 
-function lineAt(text: string, index: number) {
+/** The trimmed line of `text` that contains `index`. */
+export function lineAt(text: string, index: number) {
   const start = text.lastIndexOf('\n', index - 1) + 1
   const end = text.indexOf('\n', index)
   return text.slice(start, end === -1 ? undefined : end).trim()

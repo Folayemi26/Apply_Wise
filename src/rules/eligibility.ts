@@ -10,6 +10,7 @@ import type { DegreeLevel, JobExtraction, QualificationCategory, QualificationKi
 import { isProfileEmpty, type Profile, WORK_AUTHORIZATION_LABELS, type WorkAuthorization } from '@/domain/profile'
 import type { SponsorshipAssessment } from '@/domain/sponsorship'
 import { DEGREE_LABELS, formatGraduationWindow, formatMonth } from '@/lib/format'
+import { gpaOnScale, graduationPlacement, meetsGpaMinimum } from './academic'
 
 const DEGREE_RANK: Record<DegreeLevel, number> = { high_school: 0, associate: 1, bachelor: 2, master: 3, doctorate: 4 }
 
@@ -127,10 +128,8 @@ function graduationRow(job: JobExtraction, profile: Profile): RequirementResult[
     part = { status: 'unknown', reasoning: `The posting's graduation window is ${asked}. Add your graduation date to compare.` }
   } else {
     const mine = formatMonth(profile.graduation)
-    const tooEarly = window.earliest !== null && profile.graduation < window.earliest
-    const tooLate = window.latest !== null && profile.graduation > window.latest
     part =
-      tooEarly || tooLate
+      graduationPlacement(profile.graduation, window) !== 'within'
         ? { status: 'not_met', reasoning: `You graduate ${mine}, outside the posting's window (${asked}).` }
         : { status: 'met', reasoning: `You graduate ${mine}, within the posting's window (${asked}).` }
   }
@@ -148,11 +147,11 @@ function gpaRow(job: JobExtraction, profile: Profile): RequirementResult[] {
     part = { status: 'unknown', reasoning: `The posting asks for a minimum GPA of ${minimum}. Add your GPA to compare.` }
   } else {
     // Compare on the posting's scale, e.g. 4.5/5.0 becomes 3.6/4.0.
-    const converted = (profile.gpa.value / profile.gpa.scale) * asked.scale
+    const converted = gpaOnScale(profile.gpa, asked.scale)
     const note = profile.gpa.scale === asked.scale ? '' : ` (${converted.toFixed(2)} on the posting's ${asked.scale.toFixed(1)} scale)`
     const mine = `${profile.gpa.value} / ${profile.gpa.scale}${note}`
     part =
-      converted + 1e-9 >= asked.minimum
+      meetsGpaMinimum(profile.gpa, asked)
         ? { status: 'met', reasoning: `Your GPA of ${mine} meets the minimum of ${minimum}.` }
         : { status: 'not_met', reasoning: `Your GPA of ${mine} is below the minimum of ${minimum}.` }
   }

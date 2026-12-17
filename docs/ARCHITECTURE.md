@@ -236,8 +236,8 @@ Status: ✅ implemented (Milestone 4).
 ## Resume versions
 
 Status: ✅ implemented (Milestone 5, part 5.1: upload, parsing, sections,
-versions). Keyword coverage and version recommendation are below;
-truthful suggestions are 🔜 M5.
+versions). Keyword coverage, version recommendation, and truthful
+suggestions are below.
 
 1. **Checks before reading.** `readResumeFile` (`src/resume/parse.ts`) refuses
    empty files and files over 5 MB, then identifies the format by its bytes
@@ -366,6 +366,35 @@ predict resume quality, ATS results, eligibility, or hiring likelihood, and the 
    version is held in `ResumeSection`; the recommendation never changes it,
    and **Compare this version** sets it only on click.
 
+## Truthful suggestions
+
+Status: ✅ implemented (Milestone 5, part 5.3b). Suggestions only point to
+what the applicant has already shown ApplyWise; nothing is generated.
+
+1. **Input.** `suggestImprovements` (`src/resume/suggestions.ts`) takes the
+   posting, every stored version, the chosen version's id, and the profile.
+   It runs on demand and stores nothing.
+2. **Skills.** Required skills first, then preferred; `mentioned` skills are
+   skipped and a skill in both tiers counts once, as required. A skill shown
+   in a main section of the chosen version needs nothing. Otherwise the first
+   rule that fits gives its one suggestion: `other_section` (only under an
+   `other` heading), `contact_only`, `other_version` (contact details in other
+   versions don't count; a main-section line is quoted over an `other` one),
+   then `profile` (profile entries compared by `canonicalSkill`, ignoring
+   case). Anything left goes to `notShown`, which never overlaps suggestions.
+3. **Details.** `gpa` needs a posting minimum, a profile GPA that meets it, and
+   no GPA in the version (`statesGpa`). `graduation` needs a posting window, a
+   profile month inside it, and the version not stating that month
+   (`statesMonth`). Both use `src/rules/academic.ts`, the same helpers as the
+   eligibility rows, so the two never disagree.
+4. **Evidence.** Every suggestion carries the posting line and the
+   applicant's own line (resume, with the other version's name, or profile).
+5. **Statuses.** `no_text` (chosen version has no readable text),
+   `nothing_to_compare` (no skills, GPA minimum, or window in the posting),
+   `ready`. `profileUnused` drives a hint to fill in the profile.
+6. **UI.** `ResumeSuggestions` sits below `KeywordCoverage` and follows the
+   version held in `ResumeSection`.
+
 ## Source layout
 
 | Path | Responsibility | Status |
@@ -378,14 +407,14 @@ predict resume quality, ATS results, eligibility, or hiring likelihood, and the 
 | `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility, resume | ✅ (tracker 🔜 M6) |
 | `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, form scanner | ✅ |
 | `src/skills` | Skill collections by industry, recognizers, normalization, profile skill parsing | ✅ (more collections over time) |
-| `src/rules` | Deterministic sponsorship and eligibility engines | ✅ (change detection 🔜 M6) |
+| `src/rules` | Deterministic sponsorship and eligibility engines; shared GPA and graduation checks (`src/rules/academic.ts`) | ✅ (change detection 🔜 M6) |
 | `src/ai` | Provider interface, Supabase provider, redaction, quote verification, merge logic | 🧪 |
 | `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
 | `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
 | `src/storage` | chrome.storage adapter; IndexedDB database (`src/storage/db.ts`), analysis cache, resume versions | ✅ |
-| `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions, version recommendation | ✅ (truthful suggestions 🔜 M5) |
+| `src/resume` | File checks, PDF/DOCX text extraction, section detection, keyword coverage, profile skill suggestions, version recommendation, truthful suggestions | ✅ |
 | `src/test` | Vitest setup, Chrome API mock, fixtures | ✅ |
 | `supabase/functions` | `analyze-job` Edge Function and the shared AI request/response contract | 🧪 |
 | `supabase/migrations` | Postgres schema (`profiles`, `saved_jobs`, `applications`) with RLS | 🧱 |
@@ -470,6 +499,6 @@ delete the database, the `blocking` handler closes this page's connection.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.3a done: upload, parsing, section detection, versions, keyword coverage, version recommendation) |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions | 🔜 In progress (parts 5.1–5.3b done: upload, parsing, section detection, versions, keyword coverage, version recommendation, truthful suggestions) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

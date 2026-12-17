@@ -30,7 +30,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.3a: upload, parsing, versions, keyword coverage, version recommendation) |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.3b: upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -86,7 +86,13 @@ With a posting scanned, **Which version to use** suggests a default version. It 
 - If some requirements name no recognized skill, the card says how many weren't counted and points to Keyword coverage.
 - With one version, the card shows its counts. A version ApplyWise read no text from is listed but not ranked; one with no detected headings is still ranked on its whole text, with a note. If the posting names no recognized skills, there is no recommendation.
 
-Suggestions for a resume are not built yet.
+### Suggestions
+With a posting scanned, **Suggestions for this version** follows the version picked in Keyword coverage. It only points to things you've already shown ApplyWise, in another version or in your profile. It never writes resume text, and every suggestion quotes its evidence (**Show evidence**) and is yours to accept or ignore.
+- Each required or preferred posting skill gets at most one suggestion, checked in this order: detected in this version only in your contact details (such as a link); only under a heading ApplyWise doesn't recognize, such as Volunteering; in another version, quoting that version's line; or listed in your profile.
+- **GPA:** suggested only when the posting states a minimum, your profile GPA meets it (converted to the posting's scale, the same check Eligibility uses), and this version states no GPA.
+- **Graduation date:** suggested only when the posting states a window, your profile's graduation month is inside it, and this version doesn't state that month ("May 2028", "05/2028", and similar).
+- Posting skills with no sign in any version or your profile are listed under **Not shown in your resumes or profile**, with the note "Only include one if you really have it". They are never phrased as advice.
+- With no readable text, no profile, or a posting with nothing to compare, the card says so.
 
 ### Skills across industries
 Skill recognition isn't limited to software roles. ApplyWise matches postings, resumes, and your profile against modular skill collections: transferable skills (communication, project management, Microsoft Office, and more) plus starter sets for technology, finance, accounting, marketing, consulting, healthcare, and supply chain. All collections are always on, so you never pick an industry and one profile works for postings in any field.
