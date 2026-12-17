@@ -1,14 +1,6 @@
 import { MAX_RESUMES, ResumeError, ResumeNameSchema, type ResumeSummary, type StoredResume } from '@/domain/resume'
 import type { ParsedResume } from '@/resume/parse'
-import { DatabaseBusyError, db } from './db'
-
-function isQuotaError(error: unknown): boolean {
-  if (!(error instanceof Error) && !(error instanceof DOMException)) return false
-  if (error.name === 'QuotaExceededError') return true
-  // Some browsers report a full disk as a transaction abort whose cause is the quota error.
-  const cause = (error as { cause?: unknown }).cause
-  return cause !== undefined && isQuotaError(cause)
-}
+import { DatabaseBusyError, db, isQuotaError } from './db'
 
 /** Turns storage failures into messages the user can act on. */
 function storageError(error: unknown): unknown {

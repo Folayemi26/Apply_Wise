@@ -52,7 +52,8 @@ export interface AppData {
   consent: Consent
   /** Optional applicant profile. Stays in this browser; never sent to the AI backend. */
   profile: Profile
-  ui: { section: SectionId; settingsOpen: boolean; profileOpen: boolean }
+  /** `savedJobId`: the saved job open in the Saved tab, or null for the list. */
+  ui: { section: SectionId; settingsOpen: boolean; profileOpen: boolean; savedJobId: string | null }
   current: CurrentScan
 }
 
@@ -63,6 +64,8 @@ export interface AppActions {
   showSection: (section: SectionId) => void
   setSettingsOpen: (open: boolean) => void
   setProfileOpen: (open: boolean) => void
+  /** Shows the Saved tab with one saved job open, or the list when `id` is null. */
+  openSavedJob: (id: string | null) => void
   updateProfile: (profile: Profile) => void
   clearProfile: () => void
   /** Adds skills to the profile, keeping every existing one. Returns how many were new. */
@@ -93,7 +96,7 @@ export const initialData: AppData = {
   settings: defaultSettings,
   consent: defaultConsent,
   profile: emptyProfile,
-  ui: { section: 'overview', settingsOpen: false, profileOpen: false },
+  ui: { section: 'overview', settingsOpen: false, profileOpen: false, savedJobId: null },
   current: emptyScan,
 }
 
@@ -162,6 +165,9 @@ export function createAppStore() {
 
         setProfileOpen: (profileOpen) =>
           set((s) => ({ ui: { ...s.ui, profileOpen, settingsOpen: profileOpen ? false : s.ui.settingsOpen } })),
+
+        openSavedJob: (savedJobId) =>
+          set((s) => ({ ui: { ...s.ui, section: 'saved', savedJobId, settingsOpen: false, profileOpen: false } })),
 
         updateProfile: (profile) => set({ profile }),
 

@@ -19,6 +19,7 @@ import { ConsentGate } from '@/components/ConsentGate'
 import { InsightRow, type InsightTone } from '@/components/InsightRow'
 import { LogoLockup } from '@/components/Logo'
 import { ProgressRing } from '@/components/ProgressRing'
+import { SaveJobButton } from '@/components/SaveJobButton'
 import { Skeleton, StateMessage } from '@/components/StateMessage'
 import { Button } from '@/components/ui/button'
 import { HighlightCard } from '@/components/ui/card'
@@ -161,9 +162,10 @@ export function Popup() {
 
   // chrome.sidePanel.open must run synchronously inside the click handler to
   // keep the user gesture, so nothing is awaited before it.
-  function openSidePanel(view: { section?: SectionId; settings?: boolean } = {}) {
-    const { showSection, setSettingsOpen } = appStore.getState()
-    if (view.section) showSection(view.section)
+  function openSidePanel(view: { section?: SectionId; settings?: boolean; savedJobId?: string } = {}) {
+    const { showSection, setSettingsOpen, openSavedJob } = appStore.getState()
+    if (view.savedJobId) openSavedJob(view.savedJobId)
+    else if (view.section) showSection(view.section)
     setSettingsOpen(!!view.settings)
     if (tab?.windowId === undefined) return
     void chrome.sidePanel.open({ windowId: tab.windowId }).then(() => window.close())
@@ -243,15 +245,14 @@ export function Popup() {
           <Button size="xl" className="w-full" onClick={() => openSidePanel({ section: 'overview' })}>
             View full analysis <ArrowRight />
           </Button>
-          <Button
-            variant="link"
-            size="sm"
-            className="w-full"
-            disabled={!tab || scanning}
-            onClick={() => tab && void scanTab(tab)}
-          >
-            <RefreshCw className={scanning ? 'animate-spin' : undefined} /> Re-analyze page
-          </Button>
+          <div className="flex items-center justify-center gap-2">
+            {job && !scanning && (
+              <SaveJobButton job={job} onOpen={(saved) => openSidePanel({ savedJobId: saved.id })} />
+            )}
+            <Button variant="link" size="sm" disabled={!tab || scanning} onClick={() => tab && void scanTab(tab)}>
+              <RefreshCw className={scanning ? 'animate-spin' : undefined} /> Re-analyze page
+            </Button>
+          </div>
         </footer>
       )}
     </div>
