@@ -28,9 +28,9 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | --- | --- | --- |
 | 1. Extension foundation | Manifest V3 build, popup, side panel, shared state, consent, settings, themes | ✅ Done |
 | 2. Job extraction | Platform adapters, field extraction with evidence, application form scanning | ✅ Done |
-| 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done |
+| 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done (AI 🧪 not live-verified) |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
-| 5. Resume intelligence | PDF/DOCX upload, parsing, comparison, resume recommendation | 🔜 In progress (parts 5.1–5.4: upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback 🧪 not live-verified) |
+| 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | Planned |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
@@ -69,7 +69,7 @@ With a profile saved, the Eligibility tab compares you with each requirement the
 The overall result is **Meets stated requirements**, **Possible gaps**, **Doesn't meet a required item**, or **Not enough information**. Missing skills and preferred items are never treated as disqualifying, and each row shows the quote it is based on. It is informational, not an official eligibility or immigration determination.
 
 ### Resume versions
-The Resume tab keeps up to 10 resume versions in this browser. Nothing about a resume is sent anywhere.
+The Resume tab keeps up to 10 resume versions in this browser. Reading, comparing, and suggesting all happen here; resume text leaves the browser only if you use the optional [AI feedback](#ai-feedback-optional) and press Send.
 - **Upload** a PDF or DOCX up to 5 MB. Files are identified by their content, not their name. Encrypted, damaged, empty, unsupported (including old `.doc`), and duplicate files are refused with a specific message, and so are scanned or image-only PDFs, because ApplyWise doesn't do OCR. If the browser runs out of storage, nothing partial is saved.
 - **Rename** or **delete** a version. Deleting removes both the original file and the text read from it.
 - **What ApplyWise read** shows the extracted text split into sections (contact, summary, education, experience, projects, skills). Section detection is deliberately conservative: only exact, known heading names start a section, and anything it can't confidently classify is labeled **Other** rather than guessed.
@@ -110,12 +110,34 @@ Skill recognition isn't limited to software roles. ApplyWise matches postings, r
 - The collections are starter sets, not exhaustive lists. A requirement that names nothing they recognize is listed for you to review, never discarded.
 - In **Your profile**, skills ApplyWise recognizes are saved under their standard names. Anything else is saved as you typed it, tagged **Unrecognized**, and not compared with postings.
 
+## Try it locally
+
+You need [Node.js](https://nodejs.org) 22 or newer, Git, and Google Chrome.
+
+```bash
+git clone https://github.com/Folayemi26/Apply_Wise.git
+cd Apply_Wise
+npm install
+npm run build
+```
+
+`npm run build` writes the extension to `dist/`. Then:
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `dist` folder.
+3. Pin ApplyWise from the toolbar's puzzle-piece menu.
+4. Open a job posting (Greenhouse, Lever, and Ashby boards work best), click the ApplyWise icon, and accept the privacy notice.
+
+After pulling new code, run `npm run build` again and click the reload icon on the ApplyWise card in `chrome://extensions`.
+
+Without a backend configured (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, see [`.env.example`](.env.example)), the AI features are hidden and everything else works offline.
+
 ## Testing
 
 | Command | What it runs |
 | --- | --- |
 | `npm run typecheck` | TypeScript checks |
-| `npm test` | Vitest unit tests (extraction rules, adapters against fixtures, shared state, manifest) |
+| `npm test` | Vitest unit tests (extraction rules, adapters against fixtures, shared state, manifest, eligibility, skills, resume parsing and comparison, AI request and verification checks, Edge Function handlers) |
 | `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests |
 | `npm run check` | All of the above |
 
@@ -144,7 +166,8 @@ src/
   rules/            Sponsorship classification and eligibility engines
   ai/               AI requests, redaction, quote verification, merging, providers, resume feedback checks
   lib/              Summaries, formatting, utilities
-  services/         Scanning, permissions, tabs, data deletion
+  services/         Scanning, AI analysis, resume feedback session, permissions, tabs, data deletion
+  hooks/            React hooks (scan lifecycle, AI analysis, theme, resumes, resume feedback)
   state/            Zustand store shared by every extension context
   storage/          chrome.storage adapter, IndexedDB database (analysis cache, resumes)
 supabase/           Edge Functions (job analysis, resume feedback), shared AI contracts, database migration

@@ -8,7 +8,7 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: Milestone 4 of 7 complete.** This document describes both
+**Current state: Milestones 1–5 of 7 complete.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
@@ -51,7 +51,7 @@ one of these statuses:
  │                                                                       │
  │  Popup (React) ✅                  Side panel (React) ✅               │
  │   auto-scan on open, verdict,       Overview · Eligibility · Checklist │
- │   insights, opens side panel        Resume ✅ (versions) · Saved 🔜    │
+ │   insights, opens side panel        Resume ✅ · Saved 🔜 (M6)          │
  │   runs scanTab()                    Profile view; runs scanTab(),      │
  │                                     AI analysis, eligibility,          │
  │                                     navigation tracking                │
@@ -77,7 +77,7 @@ one of these statuses:
        (resume feedback: only after preview + Send)
 
      Supabase Postgres schema + Auth config 🧱  (no extension code uses them;
-                                                sync planned 🔜 M4/M6)
+                                                sync not yet scheduled)
 ```
 
 Scanning and AI calls run in the **extension pages** (popup or side panel),
@@ -239,8 +239,8 @@ Status: ✅ implemented (Milestone 4).
 ## Resume versions
 
 Status: ✅ implemented (Milestone 5, part 5.1: upload, parsing, sections,
-versions). Keyword coverage, version recommendation, and truthful
-suggestions are below.
+versions). Skill recognition, keyword coverage, version recommendation,
+truthful suggestions, and AI resume feedback are below.
 
 1. **Checks before reading.** `readResumeFile` (`src/resume/parse.ts`) refuses
    empty files and files over 5 MB, then identifies the format by its bytes
@@ -523,6 +523,16 @@ production-ready. Every rule-based resume feature works without it.
   the default id, status (`recommended | single | no_skills | no_text`),
   reasons, tie break (`newest | fixed_order`), and distinguishing skills.
   Computed on demand, not stored.
+- ✅ **Suggestions**: per posting skill at most one suggestion
+  (`contact_only | other_section | other_version | profile`), plus `gpa` and
+  `graduation`, each with the posting's evidence and the applicant's own line;
+  skills shown nowhere listed separately (`notShown`). Status
+  `no_text | nothing_to_compare | ready`. Computed on demand, not stored.
+- 🧪 **AI resume feedback**: request (`version`, job title and company,
+  posting blocks, resume sections, each with `truncated`, plus omitted and
+  removed counts); response (overview, strengths and clarify items with a
+  resume quote and a posting quote, rewordings with both quotes). Only
+  verified items are shown. Kept in memory, never stored.
 - 🔜 M6 **Saved job**: snapshot of the above plus status, deadline, notes,
   selected resume, checklist progress, content hash for change detection,
   history.
@@ -536,6 +546,7 @@ production-ready. Every rule-based resume feature works without it.
 | Applicant profile | `chrome.storage.local` key `applywise-app` (`profile`) | ✅ |
 | Saved jobs, checklist progress | `chrome.storage.local` | 🔜 M6 |
 | Resume files and parsed text | IndexedDB `applywise` → `resumes` (one record per version, index `by-hash`) | ✅ |
+| AI resume feedback results | Memory only (the side panel's `FeedbackSession`); never persisted | 🧪 |
 | Account data (optional sync) | Supabase Postgres behind RLS | 🧱 schema only; sync 🔜 |
 
 **Delete all local data** (`deleteAllLocalData` in
@@ -558,6 +569,6 @@ delete the database, the `blocking` handler closes this page's connection.
 | 2 | Extraction | Greenhouse, Lever, Ashby adapters + generic fallback (partial Workday/LinkedIn); field extractors with evidence; waits for async content; detects client-side navigation; reports missing fields; fixture tests | ✅ Done |
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
-| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | 🔜 In progress (parts 5.1–5.4 done; AI resume feedback implemented, not live-verified 🧪; 5.5 docs close-out next) |
+| 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 Planned |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |
