@@ -8,7 +8,8 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: Milestones 1–6 of 7 complete.** This document describes both
+**Current state: Milestones 1–6 of 7 complete; Milestone 7 (quality and
+release) is in progress, with automated checks on GitHub done.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
