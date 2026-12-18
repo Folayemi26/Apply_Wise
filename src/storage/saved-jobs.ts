@@ -1,6 +1,7 @@
 import type { JobExtraction } from '@/domain/job'
 import {
   IsoDateSchema,
+  MAX_CHECKLIST_TICKS,
   MAX_SAVED_JOBS,
   type SavedJob,
   type SavedJobEdit,
@@ -57,21 +58,28 @@ async function guard<T>(run: () => Promise<T>, { announce = false } = {}): Promi
   }
 }
 
+/** Fills fields added after a record was written (saved before 6.2: no checklist ticks). */
+function withDefaults(record: SavedJob): SavedJob
+function withDefaults(record: SavedJob | undefined): SavedJob | undefined
+function withDefaults(record: SavedJob | undefined) {
+  return record && { ...record, checklist: Array.isArray(record.checklist) ? record.checklist : [] }
+}
+
 /** Every saved job, most recently changed first. */
 export function listSavedJobs(): Promise<SavedJob[]> {
   return guard(async () => {
     const all = await (await db()).getAll('savedJobs')
-    return all.sort((a, b) => b.updatedAt - a.updatedAt)
+    return all.map((record) => withDefaults(record)).sort((a, b) => b.updatedAt - a.updatedAt)
   })
 }
 
 /** The saved record for a posting, if it was saved. */
 export function findSavedJob(url: string): Promise<SavedJob | undefined> {
-  return guard(async () => (await db()).getFromIndex('savedJobs', 'by-url', url))
+  return guard(async () => withDefaults(await (await db()).getFromIndex('savedJobs', 'by-url', url)))
 }
 
 export function getSavedJob(id: string): Promise<SavedJob | undefined> {
-  return guard(async () => (await db()).get('savedJobs', id))
+  return guard(async () => withDefaults(await (await db()).get('savedJobs', id)))
 }
 
 /** A new record for `job`: status Interested, the posting's deadline if it states one. */
@@ -106,7 +114,7 @@ export function saveJob(job: JobExtraction, options: { id?: string; now?: number
         const existing = await tx.store.index('by-url').get(record.url)
         if (existing) {
           await tx.done
-          return existing
+          return withDefaults(existing)
         }
         if ((await tx.store.count()) >= MAX_SAVED_JOBS) {
           throw new SavedJobError('limit_reached', `You can keep up to ${MAX_SAVED_JOBS} saved jobs. Delete one to save another.`)
@@ -135,7 +143,7 @@ export function updateSavedJob(id: string, edit: SavedJobEdit, now = Date.now())
       const parsed = SavedJobEditSchema.safeParse(edit)
       if (!parsed.success) throw new SavedJobError('invalid', parsed.error.issues[0]?.message ?? 'Check the highlighted fields.')
       const tx = (await db()).transaction('savedJobs', 'readwrite')
-      const record = await tx.store.get(id)
+      const record = withDefaults(await tx.store.get(id))
       if (!record) throw new SavedJobError('not_found', 'This saved job no longer exists.')
       const { status, deadline, notes, resume } = parsed.data
       const updated: SavedJob = {
@@ -146,6 +154,35 @@ export function updateSavedJob(id: string, edit: SavedJobEdit, now = Date.now())
         deadlineSource: deadline === record.deadline ? record.deadlineSource : deadline ? 'user' : null,
         notes,
         resume,
+        updatedAt: now,
+      }
+      await tx.store.put(updated)
+      await tx.done
+      return updated
+    },
+    { announce: true },
+  )
+}
+
+/** Ticks or unticks one checklist item. Saved at once, apart from the edit form. */
+export function setChecklistItem(id: string, itemId: string, done: boolean, now = Date.now()): Promise<SavedJob> {
+  return guard(
+    async () => {
+      if (!itemId || itemId.length > 200) throw new SavedJobError('invalid', 'That checklist item can’t be saved.')
+      const tx = (await db()).transaction('savedJobs', 'readwrite')
+      const record = withDefaults(await tx.store.get(id))
+      if (!record) throw new SavedJobError('not_found', 'This saved job no longer exists.')
+      const ticked = record.checklist.includes(itemId)
+      if (ticked === done) {
+        await tx.done
+        return record
+      }
+      if (done && record.checklist.length >= MAX_CHECKLIST_TICKS) {
+        throw new SavedJobError('invalid', 'This job has too many ticked items to save another.')
+      }
+      const updated: SavedJob = {
+        ...record,
+        checklist: done ? [...record.checklist, itemId] : record.checklist.filter((tick) => tick !== itemId),
         updatedAt: now,
       }
       await tx.store.put(updated)

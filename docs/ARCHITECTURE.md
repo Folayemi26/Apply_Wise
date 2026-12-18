@@ -456,10 +456,10 @@ production-ready. Every rule-based resume feature works without it.
 
 ## Application tracker
 
-Status: ✅ implemented (Milestone 6, part 6.1: save, status, deadline, notes,
-resume used). Search, filters, deadline cues, checklist ticks, and CSV export
-(6.2) and change detection with a status timeline (6.3) come next. Everything
-here is local; nothing is sent anywhere.
+Status: ✅ implemented (Milestone 6, parts 6.1 and 6.2: save, status,
+deadline, notes, resume used; search, filters, sorting, deadline cues,
+checklist ticks, CSV export). Change detection with a status timeline (6.3)
+comes next. Everything here is local; nothing is sent anywhere.
 
 1. **Record.** `SavedJob` (`src/domain/saved-job.ts`) holds the posting's
    canonical URL, a full `JobExtraction` snapshot (so the job stays readable if
@@ -467,7 +467,9 @@ here is local; nothing is sent anywhere.
    application status enum in `supabase/migrations`), a `history` of status
    changes (recorded now, shown in 6.3), `deadline` with `deadlineSource`
    (`posting` or `user`), `notes` (up to `MAX_NOTES`), and the resume used as
-   `{ id, name }`, so a deleted version still reads sensibly.
+   `{ id, name }`, so a deleted version still reads sensibly. `checklist`
+   holds the ids of ticked items from `checklistItems`; records saved before
+   6.2 have none, and storage reads fill in an empty list.
 2. **Storage.** `src/storage/saved-jobs.ts` keeps records in IndexedDB
    (`savedJobs`, unique index `by-url`) rather than `chrome.storage.local`:
    snapshots are large, and the persisted store is rewritten on every change.
@@ -476,7 +478,9 @@ here is local; nothing is sent anywhere.
    `newSavedJob` takes the posting's deadline only when it is a real date.
    `updateSavedJob` validates edits with `SavedJobEditSchema`, appends to
    `history` only when the status changes, and marks an edited deadline as the
-   user's. Storage failures become `SavedJobError` messages (`quota`,
+   user's. `setChecklistItem` ticks or unticks one item on its own, so a tick
+   never saves half-typed form fields. Storage failures become
+   `SavedJobError` messages (`quota`,
    `storage_busy`, `limit_reached`, `not_found`, `invalid`).
 3. **Sync between pages.** Every write announces itself on a
    `BroadcastChannel`, and `useSavedJobs` (`src/hooks/use-saved-jobs.ts`)
@@ -485,9 +489,26 @@ here is local; nothing is sent anywhere.
 4. **UI.** `SaveJobButton` sits beside the job title in the side panel header
    and in the popup footer; once saved it reads **Saved** and opens the record
    (`openSavedJob` in the store sets the Saved tab and `ui.savedJobId`).
-   `SavedJobsSection` lists saved jobs, most recently changed first, and offers
-   to save the current page. `SavedJobDetail` edits status, deadline, resume
-   used, and notes, and deletes with a second confirmation.
+   `SavedJobsSection` lists saved jobs and offers to save the current page.
+   `SavedJobDetail` edits status, deadline, resume used, and notes, ticks
+   checklist items, and deletes with a second confirmation. Ticking keeps any
+   unsaved typing in the form. The Checklist tab offers the same ticks once
+   the scanned job is saved.
+5. **Organizing.** `src/lib/tracker.ts` holds the pure logic. `viewSavedJobs`
+   searches title, company, and notes (every word must match), filters by
+   status, and sorts by last update, deadline (undated last), or company.
+   `deadlineCue` counts down in the user's own calendar days ("Due in 3
+   days", "Due today", "Deadline passed") only while the status is Interested
+   or Preparing; later statuses show the date plainly. `comingUp` lists open
+   deadlines within `COMING_UP_DAYS` (14), and `overdue` counts the missed
+   ones. `checklistProgress` counts only ticks whose item is still in the
+   saved posting's checklist.
+6. **CSV export.** `savedJobsCsv` writes one row per job with a UTF-8 byte
+   order mark for Excel. Every cell is quoted where needed, and text starting
+   with an equals, plus, minus, or at sign, a tab, or a carriage return gets a
+   leading apostrophe so spreadsheet apps can't run it as a formula. The file
+   is a `Blob` download
+   from the side panel, so the extension needs no extra permission.
 
 ## Source layout
 
@@ -503,7 +524,7 @@ here is local; nothing is sent anywhere.
 | `src/skills` | Skill collections by industry, recognizers, normalization, profile skill parsing | ✅ (more collections over time) |
 | `src/rules` | Deterministic sponsorship and eligibility engines; shared GPA and graduation checks (`src/rules/academic.ts`) | ✅ (change detection 🔜 M6) |
 | `src/ai` | Providers, request building and redaction, quote verification, merge logic, resume feedback request, verification, and rewrite guard | 🧪 |
-| `src/lib` | Summaries and checklist derivation, formatting, hashing, env | ✅ |
+| `src/lib` | Summaries and checklist derivation, tracker search, sorting, deadline cues, and CSV export, formatting, hashing, env | ✅ |
 | `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes, resume feedback, saved jobs | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
@@ -571,8 +592,8 @@ here is local; nothing is sent anywhere.
 - ✅ **Saved job**: id, canonical URL, saved and updated times, a full job
   extraction snapshot (which carries its content hash), status, status
   history, deadline and its source, notes, and the resume used (id and
-  name). 🔜 6.2 adds checklist progress; 🔜 6.3 uses the snapshot's content
-  hash for change detection.
+  name), and the ids of ticked checklist items. 🔜 6.3 uses the snapshot's
+  content hash for change detection.
 
 ## Storage
 
@@ -582,7 +603,7 @@ here is local; nothing is sent anywhere.
 | Raw AI analyses | IndexedDB `applywise` → `analyses`, keyed `CACHE_VERSION:contentHash`, 7-day TTL | ✅ (filled only when AI 🧪 is on) |
 | Applicant profile | `chrome.storage.local` key `applywise-app` (`profile`) | ✅ |
 | Saved jobs | IndexedDB `applywise` → `savedJobs` (one record per posting, unique index `by-url`) | ✅ |
-| Checklist progress | With each saved job | 🔜 M6 (6.2) |
+| Checklist progress | With each saved job (`checklist`: ticked item ids) | ✅ |
 | Resume files and parsed text | IndexedDB `applywise` → `resumes` (one record per version, index `by-hash`) | ✅ |
 | AI resume feedback results | Memory only (the side panel's `FeedbackSession`); never persisted | 🧪 |
 | Account data (optional sync) | Supabase Postgres behind RLS | 🧱 schema only; sync 🔜 |
@@ -609,5 +630,5 @@ delete the database, the `blocking` handler closes this page's connection.
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
-| 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 In progress (6.1 save and track done; 6.2 organize and prepare, 6.3 changes and history next) |
+| 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 In progress (6.1 save and track and 6.2 organize and prepare done; 6.3 changes and history next) |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

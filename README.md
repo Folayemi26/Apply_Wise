@@ -31,7 +31,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done (AI 🧪 not live-verified) |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
-| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | 🔜 In progress (part 6.1: save, status, deadline, notes, resume used) |
+| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | 🔜 In progress (6.1: save, status, deadline, notes, resume used; 6.2: search, filter, sort, deadline reminders, checklist ticks, CSV export) |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
@@ -51,7 +51,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - **Overview:** a job brief built from the posting (or a verified AI summary when AI is on), core qualifications, role details with "Not stated" for anything missing, responsibilities, and an extraction report.
 - **Eligibility:** a **Your fit** card that compares your optional profile with each stated requirement (see below), the sponsorship classification, a breakdown of each work authorization field with its exact quote, the application's screening questions, and the degree, graduation, GPA, experience, and skill requirements.
 - **Resume:** upload and manage resume versions, inspect what ApplyWise read from each, see keyword coverage against the scanned posting, see which version to use, and get suggestions (see below). All of this runs in your browser and works offline.
-- **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions).
+- **Checklist:** application materials and questions detected on the posting and the visible application step (uploads with accepted file types, written responses with word limits, links, authorization questions). Once the job is saved, tick items off as you prepare.
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
 - **Your profile** (from the menu or the Eligibility tab): degree, enrollment, field of study, graduation month, GPA, years of experience, skills, and work authorization status. Every field is optional.
@@ -109,7 +109,11 @@ Status: 🧪 implemented and tested against a fake backend only; not yet verifie
 The **Saved** tab is a simple application tracker. Everything stays in this browser and works offline.
 - **Save job** keeps a copy of the analysis (title, company, location, requirements, sponsorship wording, materials), so the job stays readable even if the posting is taken down. A posting can only be saved once.
 - Each saved job has a **status** (Interested, Preparing, Applied, Online assessment, Interview, Offer, Rejected, Withdrawn), a **deadline** (taken from the posting when it states one, and editable), the **resume used** (one of your resume versions; its name stays even if you later delete that version), and **notes** (up to 5,000 characters).
-- The list shows each job's status and deadline, most recently changed first. **Open posting** goes back to the original page; **Delete** asks once more before removing it.
+- The list shows each job's status, deadline, and checklist progress. **Search** by title, company, or notes, **filter** by status, and **sort** by most recently updated, deadline (soonest first), or company.
+- **Deadline reminders** show while you haven't applied yet: "Due in 3 days", "Due tomorrow", "Due today", or "Deadline passed". A **Coming up** card lists deadlines in the next two weeks. Once a job is Applied or later, its deadline is shown as a plain date. Reminders appear only inside ApplyWise; there are no browser notifications.
+- **Checklist ticks:** tick materials off on the saved job's page or in the Checklist tab ("3 of 9 done"). Ticks save straight away.
+- **Export CSV** downloads every saved job (title, company, location, status, deadline, resume used, checklist progress, notes, dates, posting link) as a spreadsheet file. It's made in your browser; nothing is uploaded.
+- **Open posting** goes back to the original page; **Delete** asks once more before removing it.
 - Saving in the popup updates an open side panel straight away. **Delete all local data** removes saved jobs too.
 
 ### Skills across industries

@@ -1,6 +1,7 @@
-import { ArrowLeft, ExternalLink, Lock, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarClock, ExternalLink, Lock, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { AUTHORIZATION_VARIANTS } from '@/components/AuthorizationBadge'
+import { ProgressLine, TickBox } from '@/components/ChecklistTicks'
 import { CompanyTile } from '@/components/CompanyTile'
 import { Badge, type BadgeVariant, StatusDot } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,8 @@ import {
 import { useResumes } from '@/hooks/use-resumes'
 import { useSavedJobs } from '@/hooks/use-saved-jobs'
 import { formatDate } from '@/lib/format'
-import { authorizationPill } from '@/lib/summaries'
+import { authorizationPill, checklistItems } from '@/lib/summaries'
+import { type DeadlineTone, checklistProgress, deadlineCue, localIsoDate } from '@/lib/tracker'
 
 // Green only for an offer; closed outcomes stay neutral so a rejection isn't shouted.
 export const STATUS_VARIANTS: Record<ApplicationStatus, BadgeVariant> = {
@@ -33,6 +35,13 @@ export const STATUS_VARIANTS: Record<ApplicationStatus, BadgeVariant> = {
   offer: 'success',
   rejected: 'neutral',
   withdrawn: 'neutral',
+}
+
+export const CUE_VARIANTS: Record<DeadlineTone, BadgeVariant> = {
+  urgent: 'warning',
+  soon: 'violet',
+  passed: 'destructive',
+  neutral: 'neutral',
 }
 
 const PLATFORM_LABELS = {
@@ -55,6 +64,11 @@ function toDraft(saved: SavedJob): Draft {
   return { status: saved.status, deadline: saved.deadline ?? '', notes: saved.notes, resumeId: saved.resume?.id ?? '' }
 }
 
+/** Changes when the fields the form edits change, but not when a checklist item is ticked. */
+function formKey(saved: SavedJob): string {
+  return JSON.stringify(toDraft(saved))
+}
+
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -67,18 +81,19 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 
 /** One saved job: what it is, plus the status, deadline, resume, and notes the user keeps for it. */
 export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () => void }) {
-  const { update, remove, error } = useSavedJobs()
+  const { update, remove, tick, error } = useSavedJobs()
   const { resumes } = useResumes()
   const [draft, setDraft] = useState<Draft>(() => toDraft(saved))
   const [savedNotice, setSavedNotice] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const { job } = saved
 
-  // The record changed elsewhere (another ApplyWise page): show its latest values.
-  const [base, setBase] = useState(saved.updatedAt)
+  // The form's fields changed elsewhere (another ApplyWise page): show their latest values.
+  // Ticking a checklist item doesn't touch them, so it keeps any unsaved typing.
+  const [base, setBase] = useState(() => formKey(saved))
   useEffect(() => {
-    if (saved.updatedAt === base) return
-    setBase(saved.updatedAt)
+    if (formKey(saved) === base) return
+    setBase(formKey(saved))
     setDraft(toDraft(saved))
   }, [saved, base])
 
@@ -103,6 +118,9 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
   }
   const parsed = SavedJobEditSchema.safeParse(edit)
   const pill = authorizationPill(job)
+  const cue = deadlineCue(saved, localIsoDate())
+  const items = checklistItems(job)
+  const progress = checklistProgress(saved)
   const meta = [job.company.value, job.location.value].filter(Boolean).join(' · ')
   const deadlineHint =
     draft.deadline && draft.deadline === saved.deadline
@@ -134,6 +152,12 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
           <StatusDot />
           {pill.label}
         </Badge>
+        {cue.tone !== 'neutral' && (
+          <Badge variant={CUE_VARIANTS[cue.tone]} data-testid="saved-job-cue">
+            <CalendarClock />
+            {cue.label}
+          </Badge>
+        )}
         <Button size="sm" variant="link" className="h-7 px-1" onClick={() => void chrome.tabs.create({ url: saved.url })}>
           <ExternalLink /> Open posting
         </Button>
@@ -143,6 +167,45 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
         above are from the posting as it was then.
       </p>
 
+      {items.length > 0 && (
+        <Card data-testid="saved-job-checklist">
+          <CardContent className="space-y-3 pt-5">
+            <div className="flex items-end justify-between gap-3">
+              <p className="eyebrow">Application checklist</p>
+              <span className="text-muted-foreground text-[11px]">Ticks save as you go</span>
+            </div>
+            <ProgressLine progress={progress} />
+            <ul className="divide-y">
+              {items.map((item) => {
+                const done = saved.checklist.includes(item.id)
+                return (
+                  <li key={item.id}>
+                    <label className="flex cursor-pointer items-start gap-3 py-2.5">
+                      <TickBox
+                        label={item.title}
+                        checked={done}
+                        onChange={(checked) => tick(saved.id, item.id, checked)}
+                        className="mt-0.5"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block text-[13px] leading-snug font-medium ${done ? 'text-muted-foreground line-through' : ''}`}>
+                          {item.title}
+                        </span>
+                        <span className="text-muted-foreground block text-xs leading-snug">
+                          {[item.requirement === 'required' ? 'Required' : item.requirement === 'optional' ? 'Optional' : null, item.detail]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <form
         className="space-y-4"
         onSubmit={async (event) => {
@@ -150,7 +213,7 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
           if (!parsed.success) return
           const result = await update(saved.id, parsed.data)
           if (result) {
-            setBase(result.updatedAt)
+            setBase(formKey(result))
             setSavedNotice(true)
           }
         }}

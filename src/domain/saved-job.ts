@@ -28,6 +28,10 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
 
 export const MAX_SAVED_JOBS = 200
 export const MAX_NOTES = 5000
+export const MAX_CHECKLIST_TICKS = 200
+
+/** Statuses where the application deadline still matters, so its cues are shown. */
+export const OPEN_STATUSES: readonly ApplicationStatus[] = ['interested', 'preparing']
 
 /** A real calendar date, `YYYY-MM-DD`. */
 export const IsoDateSchema = z
@@ -59,6 +63,8 @@ export const SavedJobSchema = z.object({
   notes: NotesSchema,
   /** The resume version used, with its name at the time, so a deleted version still reads sensibly. */
   resume: z.object({ id: z.string().min(1), name: z.string() }).nullable(),
+  /** Ids of the checklist items the user has ticked (see `checklistItems`). Records from 6.1 have none. */
+  checklist: z.array(z.string().min(1).max(200)).max(MAX_CHECKLIST_TICKS).default([]),
   /** The analysis as it was when saved, so the job stays readable if the posting is taken down. */
   job: JobExtractionSchema,
 })
