@@ -29,7 +29,17 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
 }
 
 function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content data-slot="tabs-content" className={cn('flex-1 outline-none', className)} {...props} />
+  // The panel itself takes keyboard focus (Tab from the tab list), so it shows a focus ring.
+  return (
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn(
+        'focus-visible:ring-ring/60 focus-visible:ring-offset-background flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-offset-4',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Tabs, TabsContent, TabsList, TabsTrigger }

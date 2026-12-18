@@ -24,7 +24,7 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
       <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2">
         <ArrowLeft /> Back
       </Button>
-      <SectionHeader eyebrow="Preferences" title="Settings" />
+      <SectionHeader eyebrow="Preferences" title="Settings" focusOnMount />
 
       <Card>
         <CardHeader>

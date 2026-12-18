@@ -103,7 +103,7 @@ export function ProfileView({ onBack }: { onBack: () => void }) {
       <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2">
         <ArrowLeft /> Back
       </Button>
-      <SectionHeader eyebrow="Optional" title="Your profile" />
+      <SectionHeader eyebrow="Optional" title="Your profile" focusOnMount />
       <p className="text-muted-foreground flex gap-2 text-[13px] leading-snug">
         <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         Used only to compare you with a posting's stated requirements. Stored in this browser and never sent to the AI
@@ -188,7 +188,7 @@ export function ProfileView({ onBack }: { onBack: () => void }) {
                     .filter((skill) => !isRecognizedSkill(skill))
                     .map((skill) => (
                       <Badge key={skill} variant="neutral">
-                        {skill} <span className="font-normal opacity-80">· Unrecognized</span>
+                        {skill} <span className="font-normal">· Unrecognized</span>
                       </Badge>
                     ))}
                 </div>

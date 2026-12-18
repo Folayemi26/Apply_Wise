@@ -1,5 +1,5 @@
 import { Info, KeyRound, Loader2, RefreshCw, ScanSearch } from 'lucide-react'
-import { useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { StateMessage } from '@/components/StateMessage'
 import { Button } from '@/components/ui/button'
 import { useScanLifecycle } from '@/hooks/use-scan'
@@ -21,8 +21,13 @@ export function ScanBar() {
   const scan = useScanLifecycle()
   const current = useAppStore((s) => s.current)
   const [busy, setBusy] = useState(false)
+  // The scan button is replaced when a scan finishes; if it had keyboard focus,
+  // focus moves to the button that replaces it instead of being lost.
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const keepFocus = useRef(false)
 
-  const rescan = async () => {
+  const rescan = async (event?: MouseEvent<HTMLButtonElement>) => {
+    keepFocus.current = !!event && document.activeElement === event.currentTarget
     setBusy(true)
     try {
       await scan()
@@ -34,9 +39,15 @@ export function ScanBar() {
   const scanning = busy || current.status === 'scanning'
   const platform = supportedPlatformFor(current.url)
 
+  useEffect(() => {
+    if (scanning || !keepFocus.current) return
+    keepFocus.current = false
+    if (nextButton.current && document.activeElement !== nextButton.current) nextButton.current.focus()
+  }, [scanning, current.status])
+
   if (current.status === 'idle') {
     return (
-      <Button variant="outline" size="lg" className="w-full" onClick={rescan} disabled={scanning}>
+      <Button ref={nextButton} variant="outline" size="lg" className="w-full" onClick={rescan} disabled={scanning}>
         {scanning ? <Loader2 className="animate-spin" /> : <ScanSearch />} Scan current tab
       </Button>
     )
@@ -50,7 +61,7 @@ export function ScanBar() {
         title={current.failure.reason === 'not_a_job' ? 'No job posting found' : "Couldn't scan this page"}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Button size="sm" variant="outline" onClick={rescan} disabled={scanning}>
+            <Button ref={nextButton} size="sm" variant="outline" onClick={rescan} disabled={scanning}>
               {scanning ? <Loader2 className="animate-spin" /> : <RefreshCw />} Try again
             </Button>
             {current.failure.reason === 'no_access' && platform && (
@@ -85,7 +96,7 @@ export function ScanBar() {
             {current.updatedAt && ` · analyzed ${relativeTime(current.updatedAt)}`}
           </span>
         )}
-        <Button size="sm" variant="link" className="ml-auto h-7 px-1" onClick={rescan} disabled={scanning}>
+        <Button ref={nextButton} size="sm" variant="link" className="ml-auto h-7 px-1" onClick={rescan} disabled={scanning}>
           <RefreshCw /> Re-analyze page
         </Button>
       </div>

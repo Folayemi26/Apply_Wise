@@ -2,15 +2,15 @@ import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
 /** ApplyWise mark: navy tile with violet-to-mint gradient strokes. */
-export function Logo({ size = 32, className }: { size?: number; className?: string }) {
+/** The ApplyWise mark. `decorative` hides it from screen readers when the name is shown beside it. */
+export function Logo({ size = 32, className, decorative = false }: { size?: number; className?: string; decorative?: boolean }) {
   const id = useId()
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 32 32"
-      role="img"
-      aria-label="ApplyWise"
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': 'ApplyWise' })}
       className={cn('shrink-0', className)}
     >
       <defs>
@@ -31,11 +31,13 @@ export function Logo({ size = 32, className }: { size?: number; className?: stri
   )
 }
 
-export function LogoLockup({ size = 32 }: { size?: number }) {
+/** The logo and name. `heading` makes the name the page's top-level heading. */
+export function LogoLockup({ size = 32, heading = false }: { size?: number; heading?: boolean }) {
+  const Name = heading ? 'h1' : 'span'
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <Logo size={size} />
-      <span className="truncate text-[17px] font-bold tracking-[-0.01em]">ApplyWise</span>
+      <Logo size={size} decorative />
+      <Name className="truncate text-[17px] font-bold tracking-[-0.01em]">ApplyWise</Name>
     </div>
   )
 }

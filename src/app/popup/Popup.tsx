@@ -210,7 +210,8 @@ export function Popup() {
   return (
     <div className="bg-background w-[380px]">
       <header className="flex items-center gap-2 border-b px-5 py-3.5">
-        <LogoLockup size={30} />
+        {/* The job title is the heading when a job is shown; otherwise the app name is. */}
+        <LogoLockup size={30} heading={!job} />
         <div className="ml-auto flex items-center gap-1">
           <Button
             variant="ghost"

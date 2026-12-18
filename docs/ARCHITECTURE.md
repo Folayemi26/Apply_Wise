@@ -9,7 +9,8 @@ profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
 **Current state: Milestones 1–6 of 7 complete; Milestone 7 (quality and
-release) is in progress, with automated checks on GitHub done.** This document describes both
+release) is in progress, with automated checks on GitHub and accessibility
+(WCAG 2.2 AA, see [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)) done.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 

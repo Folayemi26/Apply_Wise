@@ -32,7 +32,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion, change detection, status history | ✅ Done |
-| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks done) |
+| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks and accessibility done) |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
 
@@ -152,7 +152,7 @@ Without a backend configured (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, 
 | --- | --- |
 | `npm run typecheck` | TypeScript checks |
 | `npm test` | Vitest unit tests (extraction rules, adapters against fixtures, shared state, manifest, eligibility, skills, resume parsing and comparison, AI request and verification checks, Edge Function handlers) |
-| `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests |
+| `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests, including an accessibility check of every screen in both themes ([`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)) |
 | `npm run check` | All of the above |
 
 Before running browser tests for the first time, install Playwright's Chromium:
@@ -190,7 +190,7 @@ supabase/           Edge Functions (job analysis, resume feedback), shared AI co
 fixtures/pages/     Synthetic job pages for each supported platform
 fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)
 e2e/                Playwright tests
-docs/               Architecture and milestone plan
+docs/               Architecture, milestone plan, accessibility
 ```
 
 ## Contributing
