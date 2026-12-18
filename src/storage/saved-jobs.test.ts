@@ -14,6 +14,7 @@ import {
   newSavedJob,
   onSavedJobsChanged,
   saveJob,
+  setChecklistItem,
   updateSavedJob,
 } from './saved-jobs'
 
@@ -146,6 +147,55 @@ describe('editing a saved job', () => {
   })
 })
 
+describe('checklist ticks', () => {
+  it('ticks and unticks items, and keeps them through a form edit', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    expect((await getSavedJob('a'))!.checklist).toEqual([])
+
+    await setChecklistItem('a', 'form-0', true, 2000)
+    await setChecklistItem('a', 'posting-Cover letter', true, 3000)
+    const ticked = await getSavedJob('a')
+    expect(ticked).toMatchObject({ checklist: ['form-0', 'posting-Cover letter'], updatedAt: 3000 })
+
+    await updateSavedJob('a', { ...edit, notes: 'Started' }, 4000)
+    expect((await getSavedJob('a'))!.checklist).toEqual(['form-0', 'posting-Cover letter'])
+
+    await setChecklistItem('a', 'form-0', false, 5000)
+    expect((await getSavedJob('a'))!.checklist).toEqual(['posting-Cover letter'])
+  })
+
+  it('does nothing when the item is already in that state', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    await setChecklistItem('a', 'form-0', true, 2000)
+    const again = await setChecklistItem('a', 'form-0', true, 3000)
+    expect(again).toMatchObject({ checklist: ['form-0'], updatedAt: 2000 })
+    await setChecklistItem('a', 'form-9', false, 4000)
+    expect(await getSavedJob('a')).toMatchObject({ checklist: ['form-0'], updatedAt: 2000 })
+  })
+
+  it('refuses empty ids and missing jobs', async () => {
+    await saveJob(greenhouse(), { id: 'a' })
+    expect(await codeOf(setChecklistItem('a', '', true))).toBe('invalid')
+    expect(await codeOf(setChecklistItem('a', 'x'.repeat(201), true))).toBe('invalid')
+    expect(await codeOf(setChecklistItem('missing', 'form-0', true))).toBe('not_found')
+  })
+
+  it('reads jobs saved before ticks existed as having none', async () => {
+    const job = greenhouse()
+    const { checklist: _, ...legacy } = newSavedJob(job, { id: 'old', now: 1000 })
+    await (await db()).put('savedJobs', legacy as never)
+
+    expect((await getSavedJob('old'))!.checklist).toEqual([])
+    expect((await findSavedJob(job.canonicalUrl))!.checklist).toEqual([])
+    expect((await listSavedJobs())[0]!.checklist).toEqual([])
+    expect((await saveJob(job)).checklist).toEqual([])
+    await updateSavedJob('old', edit, 2000)
+    expect(SavedJobSchema.parse(await (await db()).get('savedJobs', 'old')).checklist).toEqual([])
+    await setChecklistItem('old', 'form-1', true, 3000)
+    expect((await getSavedJob('old'))!.checklist).toEqual(['form-1'])
+  })
+})
+
 describe('deleting and change notices', () => {
   it('deletes the whole record', async () => {
     const job = greenhouse()
@@ -160,9 +210,10 @@ describe('deleting and change notices', () => {
     const stop = onSavedJobsChanged(() => notices++)
     await saveJob(greenhouse(), { id: 'a' })
     await updateSavedJob('a', edit)
+    await setChecklistItem('a', 'form-0', true)
     await deleteSavedJob('a')
     await new Promise((resolve) => setTimeout(resolve, 20))
     stop()
-    expect(notices).toBe(3)
+    expect(notices).toBe(4)
   })
 })

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { JobExtraction } from '@/domain/job'
 import { type SavedJob, type SavedJobEdit, SavedJobError } from '@/domain/saved-job'
-import { deleteSavedJob, listSavedJobs, onSavedJobsChanged, saveJob, updateSavedJob } from '@/storage/saved-jobs'
+import { deleteSavedJob, listSavedJobs, onSavedJobsChanged, saveJob, setChecklistItem, updateSavedJob } from '@/storage/saved-jobs'
 
 function messageFor(error: unknown): string {
   if (error instanceof SavedJobError) return error.message
@@ -18,6 +18,8 @@ export interface UseSavedJobs {
   save: (job: JobExtraction) => Promise<SavedJob | null>
   update: (id: string, edit: SavedJobEdit) => Promise<SavedJob | null>
   remove: (id: string) => Promise<boolean>
+  /** Ticks or unticks a checklist item, saved straight away. */
+  tick: (id: string, itemId: string, done: boolean) => Promise<SavedJob | null>
 }
 
 /** Saved jobs in this browser. Stays in step with other open ApplyWise pages. */
@@ -69,5 +71,7 @@ export function useSavedJobs(): UseSavedJobs {
   const update = useCallback((id: string, edit: SavedJobEdit) => run(() => updateSavedJob(id, edit)), [run])
   const remove = useCallback(async (id: string) => (await run(async () => (await deleteSavedJob(id), true))) ?? false, [run])
 
-  return { jobs, loading, error, clearError: () => setError(null), savedFor, save, update, remove }
+  const tick = useCallback((id: string, itemId: string, done: boolean) => run(() => setChecklistItem(id, itemId, done)), [run])
+
+  return { jobs, loading, error, clearError: () => setError(null), savedFor, save, update, remove, tick }
 }
