@@ -55,7 +55,7 @@ export const SavedJobSchema = z.object({
   savedAt: z.number().int(),
   updatedAt: z.number().int(),
   status: ApplicationStatusSchema,
-  /** Every status the job has had, oldest first. Shown as a timeline in part 6.3. */
+  /** Every status the job has had, oldest first. Shown as a timeline on the saved job's page. */
   history: z.array(StatusChangeSchema).min(1),
   deadline: IsoDateSchema.nullable(),
   /** `posting`: taken from the posting at save time. `user`: entered or changed by the user. */
@@ -67,6 +67,10 @@ export const SavedJobSchema = z.object({
   checklist: z.array(z.string().min(1).max(200)).max(MAX_CHECKLIST_TICKS).default([]),
   /** The analysis as it was when saved, so the job stays readable if the posting is taken down. */
   job: JobExtractionSchema,
+  /** When the user replaced the saved copy with a newer version of the page, oldest first. */
+  copyUpdates: z.array(z.number().int()).default([]),
+  /** The page version (`pageVersion`) the user chose not to copy, so its changes aren't offered again. */
+  keptVersion: z.string().max(64).nullable().default(null),
 })
 export type SavedJob = z.infer<typeof SavedJobSchema>
 

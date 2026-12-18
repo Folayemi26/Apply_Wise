@@ -8,7 +8,7 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: Milestones 1–5 of 7 complete; Milestone 6 in progress.** This document describes both
+**Current state: Milestones 1–6 of 7 complete.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
@@ -456,16 +456,17 @@ production-ready. Every rule-based resume feature works without it.
 
 ## Application tracker
 
-Status: ✅ implemented (Milestone 6, parts 6.1 and 6.2: save, status,
-deadline, notes, resume used; search, filters, sorting, deadline cues,
-checklist ticks, CSV export). Change detection with a status timeline (6.3)
-comes next. Everything here is local; nothing is sent anywhere.
+Status: ✅ implemented (Milestone 6: 6.1 save, status, deadline, notes, resume
+used; 6.2 search, filters, sorting, deadline cues, checklist ticks, CSV export;
+6.3 change detection on revisit and a history timeline). Everything here is
+local; nothing is sent anywhere, and nothing re-checks postings in the
+background.
 
 1. **Record.** `SavedJob` (`src/domain/saved-job.ts`) holds the posting's
    canonical URL, a full `JobExtraction` snapshot (so the job stays readable if
    the posting disappears), `status` (the same eight values as the
    application status enum in `supabase/migrations`), a `history` of status
-   changes (recorded now, shown in 6.3), `deadline` with `deadlineSource`
+   changes (shown as a timeline), `deadline` with `deadlineSource`
    (`posting` or `user`), `notes` (up to `MAX_NOTES`), and the resume used as
    `{ id, name }`, so a deleted version still reads sensibly. `checklist`
    holds the ids of ticked items from `checklistItems`; records saved before
@@ -507,8 +508,28 @@ comes next. Everything here is local; nothing is sent anywhere.
    order mark for Excel. Every cell is quoted where needed, and text starting
    with an equals, plus, minus, or at sign, a tab, or a carriage return gets a
    leading apostrophe so spreadsheet apps can't run it as a formula. The file
-   is a `Blob` download
-   from the side panel, so the extension needs no extra permission.
+   is a `Blob` download from the side panel, so the extension needs no extra
+   permission.
+7. **Change detection.** When the scanned page is a saved posting,
+   `PageChanges` (`src/app/sidepanel/PageChanges.tsx`, shown above every tab)
+   runs `describeChanges` (`src/lib/job-changes.ts`) on the saved snapshot and
+   the new extraction. It compares the displayed field values (title,
+   company, location, work arrangement, employment type, deadline, start
+   date, duration, pay), the sponsorship label and statements, requirement
+   quotes, checklist items, and the remaining description paragraphs, and
+   returns plain-language changes with verbatim quotes from each version.
+   Spacing differences and a later scan time don't count, and a sentence
+   already quoted for a field, requirement, or sponsorship change isn't
+   repeated as a description change. **Update saved copy**
+   (`updateSavedCopy`) replaces the snapshot, lets a posting-sourced deadline
+   follow the posting (a user-entered one stays), keeps status, notes,
+   ticks, and resume, and appends to `copyUpdates`. **Keep the old one**
+   (`keepSavedCopy`) stores the page's `pageVersion` fingerprint in
+   `keptVersion`, so the same version isn't offered again but a later edit
+   is.
+8. **History.** `timelineEvents` (`src/lib/tracker.ts`) merges the status
+   `history` and `copyUpdates` into one list, oldest first, shown on the
+   saved job's page.
 
 ## Source layout
 
@@ -522,9 +543,9 @@ comes next. Everything here is local; nothing is sent anywhere.
 | `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility, resume, saved job | ✅ |
 | `src/extraction` | Platform adapters, JSON-LD, section parsing, field extractors, form scanner | ✅ |
 | `src/skills` | Skill collections by industry, recognizers, normalization, profile skill parsing | ✅ (more collections over time) |
-| `src/rules` | Deterministic sponsorship and eligibility engines; shared GPA and graduation checks (`src/rules/academic.ts`) | ✅ (change detection 🔜 M6) |
+| `src/rules` | Deterministic sponsorship and eligibility engines; shared GPA and graduation checks (`src/rules/academic.ts`) | ✅ |
 | `src/ai` | Providers, request building and redaction, quote verification, merge logic, resume feedback request, verification, and rewrite guard | 🧪 |
-| `src/lib` | Summaries and checklist derivation, tracker search, sorting, deadline cues, and CSV export, formatting, hashing, env | ✅ |
+| `src/lib` | Summaries and checklist derivation, tracker search, sorting, deadline cues, history, and CSV export, saved-posting change detection, formatting, hashing, env | ✅ |
 | `src/hooks` | React hooks: scan lifecycle, AI analysis, theme, resumes, resume feedback, saved jobs | ✅ |
 | `src/services` | Orchestration: scanning, AI analysis, tabs, permissions, data deletion | ✅ (AI analysis 🧪) |
 | `src/state` | Zustand store shared by every extension context | ✅ |
@@ -592,8 +613,8 @@ comes next. Everything here is local; nothing is sent anywhere.
 - ✅ **Saved job**: id, canonical URL, saved and updated times, a full job
   extraction snapshot (which carries its content hash), status, status
   history, deadline and its source, notes, and the resume used (id and
-  name), and the ids of ticked checklist items. 🔜 6.3 uses the snapshot's
-  content hash for change detection.
+  name), the ids of ticked checklist items, the times the saved copy was
+  updated, and the page version the user chose to keep.
 
 ## Storage
 
@@ -630,5 +651,5 @@ delete the database, the `blocking` handler closes this page's connection.
 | 3 | AI analysis | Deterministic sponsorship engine; Edge Function with strict schema; prompt-injection defenses; quote verification; merge rules; cache + refresh; local-only fallback | ✅ Done (Edge Function not yet live-verified 🧪) |
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
-| 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | 🔜 In progress (6.1 save and track and 6.2 organize and prepare done; 6.3 changes and history next) |
+| 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |

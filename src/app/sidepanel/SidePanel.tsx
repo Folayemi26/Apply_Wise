@@ -14,6 +14,7 @@ import { useAiAnalysis } from '@/hooks/use-ai-analysis'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { checklistItems } from '@/lib/summaries'
 import { useAppStore, useHasHydrated } from '@/state/use-app-store'
+import { PageChanges } from './PageChanges'
 import { ProfileView } from './ProfileView'
 import { ScanBar } from './ScanBar'
 import { ChecklistSection } from './sections/ChecklistSection'
@@ -134,6 +135,7 @@ export function SidePanel() {
           </TabsList>
           <div className="space-y-5 px-4 py-5 xs:px-6 xs:py-6">
             <ScanBar />
+            <PageChanges />
             {SECTIONS.map(({ id, content }) => (
               <TabsContent key={id} value={id} className="space-y-4">
                 {content()}

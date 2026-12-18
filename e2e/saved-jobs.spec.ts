@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
+import { GREENHOUSE_REVISIONS, revise } from '../src/test/fixtures'
 import { acceptConsent, expect, serveFixture, tabIdFor, test } from './fixtures'
 
 const GREENHOUSE = 'https://job-boards.greenhouse.io/northwindrobotics/jobs/4810021'
@@ -267,6 +268,95 @@ test('tick the checklist, find jobs by search, status, and sort, see deadlines c
   expect(greenhouseLine).toContain(',Interested,2027-01-31,,2 of 9,Draft cover letter tonight,2027-01-29,2027-01-29,')
   expect(greenhouseLine?.endsWith(GREENHOUSE)).toBe(true)
   expect(csv.find((line) => line.startsWith('"Data Analyst, New Grad 2027"'))).toContain(',Applied,')
+
+  expect(outbound).toEqual([])
+})
+
+test('a saved posting that changed says what changed; keep the old copy or update it, and see the history', async ({
+  context,
+  serviceWorker,
+  openExtensionPage,
+}) => {
+  const original = readFileSync(path.resolve(import.meta.dirname, '../fixtures/pages/greenhouse-intern.html'), 'utf8')
+  let html = original
+  await context.route(GREENHOUSE, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: html }))
+  const job = await context.newPage()
+  await job.goto(GREENHOUSE)
+  const panel = await openExtensionPage('sidepanel', await tabIdFor(serviceWorker, GREENHOUSE))
+  await panel.clock.setSystemTime(new Date(2027, 0, 10, 9))
+  const outbound: string[] = []
+  recordOutbound(panel, outbound)
+  await acceptConsent(panel)
+  await panel.getByRole('button', { name: 'Scan current tab' }).click()
+  await saveButton(panel).click()
+  await expect(saveButton(panel)).toHaveAttribute('data-saved', 'true')
+  const changes = panel.getByTestId('page-changes')
+  await expect(changes).toHaveCount(0)
+
+  // Apply, write a note, and tick an item before the employer edits the posting.
+  await saveButton(panel).click()
+  const detail = panel.getByTestId('saved-job-detail')
+  await detail.getByLabel('Status', { exact: true }).selectOption('applied')
+  await detail.getByLabel('Notes', { exact: true }).fill('Applied through the careers site.')
+  await detail.getByRole('button', { name: 'Save changes' }).click()
+  await expect(detail.getByRole('status')).toHaveText('Saved')
+  await detail.getByTestId('saved-job-checklist').getByTestId('checklist-tick').first().check()
+
+  // The posting changes; re-analyzing it shows what changed, on any tab.
+  html = revise(original, GREENHOUSE_REVISIONS)
+  await job.reload()
+  await panel.getByRole('tab', { name: 'Overview' }).click()
+  await panel.getByRole('button', { name: 'Re-analyze page' }).click()
+  await expect(changes).toContainText('This posting changed since you saved it')
+  await expect(changes).toContainText('3 changes: Deadline changed; Sponsorship changed; …')
+  await changes.getByRole('button', { name: 'Show what changed' }).click()
+  const items = changes.getByTestId('page-change')
+  await expect(items).toHaveCount(3)
+  await expect(items.nth(0)).toContainText('Deadline changed')
+  await expect(items.nth(0)).toContainText('Jan 31, 2027 → Feb 14, 2027')
+  await expect(items.nth(0)).toContainText('Saved copyApplications close on January 31, 2027.')
+  await expect(items.nth(0)).toContainText('Page nowApplications close on February 14, 2027.')
+  await expect(items.nth(1)).toContainText('Sponsorship explicitly unavailable → Sponsorship explicitly available')
+  await expect(items.nth(2)).toContainText('Requirements: 1 requirement added, 1 requirement removed')
+  await expect(items.nth(2)).toContainText('Experience with SQL databases')
+
+  // Keep the old one: not asked again for this version, even after a reload.
+  await changes.getByRole('button', { name: 'Keep the old one' }).click()
+  await expect(changes).toHaveCount(0)
+  await expect(panel.getByTestId('page-changes-done')).toHaveText('Kept the saved copy.')
+  await panel.reload()
+  await panel.clock.setSystemTime(new Date(2027, 0, 12, 9))
+  await panel.getByRole('button', { name: /Scan current tab|Re-analyze page/ }).first().click()
+  await expect(panel.getByTestId('job-chip').filter({ visible: true })).toBeVisible()
+  await expect(changes).toHaveCount(0)
+
+  // Another edit to the page asks again; this time update the saved copy.
+  html = revise(html, [['<p>Applications close', '<p>Interviews start in February.</p>\n      <p>Applications close']])
+  await job.reload()
+  await panel.getByRole('button', { name: 'Re-analyze page' }).click()
+  await expect(changes).toContainText('4 changes')
+  await changes.getByRole('button', { name: 'Update saved copy' }).click()
+  await expect(changes).toHaveCount(0)
+  await expect(panel.getByTestId('page-changes-done')).toHaveText('Saved copy updated.')
+
+  // The saved job now has the new details; the user's own status, notes, and ticks stay.
+  await panel.getByRole('tab', { name: 'Saved' }).click()
+  await expect(detail.getByText('Sponsorship explicitly available')).toBeVisible()
+  await expect(detail.getByLabel('Deadline', { exact: true })).toHaveValue('2027-02-14')
+  await expect(detail.getByText('From the posting.')).toBeVisible()
+  await expect(detail.getByLabel('Status', { exact: true })).toHaveValue('applied')
+  await expect(detail.getByLabel('Notes', { exact: true })).toHaveValue('Applied through the careers site.')
+  await expect(detail.getByTestId('saved-job-checklist').getByTestId('checklist-progress')).toHaveText('1 of 9 done')
+  await expect(detail).toContainText('Saved Jan 10, 2027 from Greenhouse, saved copy updated Jan 12, 2027.')
+
+  // History, oldest first.
+  const events = detail.getByTestId('timeline-event')
+  await expect(events).toHaveCount(3)
+  await expect(events.nth(0)).toContainText('Saved as Interested')
+  await expect(events.nth(0)).toContainText('Jan 10, 2027')
+  await expect(events.nth(1)).toContainText('Status: Applied')
+  await expect(events.nth(2)).toContainText('Saved copy updated from the posting')
+  await expect(events.nth(2)).toContainText('Jan 12, 2027')
 
   expect(outbound).toEqual([])
 })
