@@ -32,7 +32,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion, change detection, status history | ✅ Done |
-| 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
+| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks done) |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
 
@@ -160,6 +160,8 @@ Before running browser tests for the first time, install Playwright's Chromium:
 ```bash
 npx playwright install chromium
 ```
+
+GitHub Actions runs the same checks on every pull request and every push to `main` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)): typecheck, unit tests, the production build and the browser tests. If a browser test fails, the run keeps its Playwright traces for 7 days. A second job reports known vulnerabilities in the packages the extension ships; it never fails the run.
 
 The browser tests serve the fixture pages in [`fixtures/pages`](fixtures/pages) at real job-board URLs, so platform adapters see the hostnames they expect. The test build (`dist-e2e/`) grants itself site access because automated tests can't click the toolbar icon, and it points at a fake backend (`.env.e2e`) that the tests intercept, so no real AI calls are made. The AI features are therefore tested end to end only against that fake backend. The production build in `dist/` does neither.
 
