@@ -4,17 +4,19 @@ import type { JobExtraction } from '@/domain/job'
 import { MAX_NOTES, MAX_SAVED_JOBS, SavedJobError, SavedJobSchema } from '@/domain/saved-job'
 import { buildJobExtraction } from '@/extraction/analyze'
 import { capturePage } from '@/extraction/capture'
-import { loadFixture } from '@/test/fixtures'
+import { FIXTURE_URLS, GREENHOUSE_REVISIONS, loadFixture, loadHtml, readFixture, revise } from '@/test/fixtures'
 import { db, resetDbForTests } from './db'
 import {
   deleteSavedJob,
   findSavedJob,
   getSavedJob,
+  keepSavedCopy,
   listSavedJobs,
   newSavedJob,
   onSavedJobsChanged,
   saveJob,
   setChecklistItem,
+  updateSavedCopy,
   updateSavedJob,
 } from './saved-jobs'
 
@@ -196,6 +198,70 @@ describe('checklist ticks', () => {
   })
 })
 
+describe('updating or keeping the saved copy', () => {
+  function revisedGreenhouse(): JobExtraction {
+    const { href } = loadHtml(revise(readFixture('greenhouse-intern'), GREENHOUSE_REVISIONS), FIXTURE_URLS['greenhouse-intern'])
+    return buildJobExtraction(capturePage(document, href, true))
+  }
+
+  it('replaces the snapshot and follows the posting’s new deadline, keeping everything the user set', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    await updateSavedJob('a', { status: 'preparing', deadline: '2027-01-31', notes: 'Ask Sam', resume: { id: 'r', name: 'CV' } }, 2000)
+    await setChecklistItem('a', 'form-0', true, 3000)
+    await keepSavedCopy('a', 'older-version')
+
+    const revised = revisedGreenhouse()
+    const updated = await updateSavedCopy('a', revised, 4000)
+    expect(updated).toMatchObject({
+      status: 'preparing',
+      notes: 'Ask Sam',
+      resume: { id: 'r', name: 'CV' },
+      checklist: ['form-0'],
+      deadline: '2027-02-14',
+      deadlineSource: 'posting',
+      copyUpdates: [4000],
+      keptVersion: null,
+      updatedAt: 4000,
+      savedAt: 1000,
+    })
+    expect(updated.job.contentHash).toBe(revised.contentHash)
+    expect(updated.history.map((h) => h.status)).toEqual(['interested', 'preparing'])
+    expect(SavedJobSchema.parse(await getSavedJob('a'))).toEqual(updated)
+  })
+
+  it('keeps a deadline the user entered', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    await updateSavedJob('a', { ...edit, deadline: '2027-01-20' }, 2000)
+    const updated = await updateSavedCopy('a', revisedGreenhouse(), 3000)
+    expect(updated).toMatchObject({ deadline: '2027-01-20', deadlineSource: 'user' })
+  })
+
+  it('refuses a different posting or a missing job, and changes nothing', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    const before = await getSavedJob('a')
+    const other = { ...revisedGreenhouse(), canonicalUrl: 'https://jobs.example.com/other' }
+    expect(await codeOf(updateSavedCopy('a', other))).toBe('invalid')
+    expect(await codeOf(updateSavedCopy('a', { ...greenhouse(), title: 'not a field' } as never))).toBe('invalid')
+    expect(await codeOf(updateSavedCopy('missing', greenhouse()))).toBe('not_found')
+    expect(await getSavedJob('a')).toEqual(before)
+  })
+
+  it('remembers the version the user chose to keep, without counting it as an edit', async () => {
+    await saveJob(greenhouse(), { id: 'a', now: 1000 })
+    const kept = await keepSavedCopy('a', 'v123')
+    expect(kept).toMatchObject({ keptVersion: 'v123', updatedAt: 1000, copyUpdates: [] })
+    expect(await codeOf(keepSavedCopy('a', ''))).toBe('invalid')
+    expect(await codeOf(keepSavedCopy('missing', 'v1'))).toBe('not_found')
+  })
+
+  it('reads jobs saved before 6.3 as never updated or kept', async () => {
+    const { copyUpdates: _a, keptVersion: _b, ...legacy } = newSavedJob(greenhouse(), { id: 'old', now: 1000 })
+    await (await db()).put('savedJobs', legacy as never)
+    expect(await getSavedJob('old')).toMatchObject({ copyUpdates: [], keptVersion: null })
+    expect((await updateSavedCopy('old', greenhouse(), 2000)).copyUpdates).toEqual([2000])
+  })
+})
+
 describe('deleting and change notices', () => {
   it('deletes the whole record', async () => {
     const job = greenhouse()
@@ -211,9 +277,11 @@ describe('deleting and change notices', () => {
     await saveJob(greenhouse(), { id: 'a' })
     await updateSavedJob('a', edit)
     await setChecklistItem('a', 'form-0', true)
+    await updateSavedCopy('a', greenhouse())
+    await keepSavedCopy('a', 'v1')
     await deleteSavedJob('a')
     await new Promise((resolve) => setTimeout(resolve, 20))
     stop()
-    expect(notices).toBe(4)
+    expect(notices).toBe(6)
   })
 })

@@ -1,4 +1,4 @@
-import type { JobExtraction } from '@/domain/job'
+import { type JobExtraction, JobExtractionSchema } from '@/domain/job'
 import {
   IsoDateSchema,
   MAX_CHECKLIST_TICKS,
@@ -58,11 +58,18 @@ async function guard<T>(run: () => Promise<T>, { announce = false } = {}): Promi
   }
 }
 
-/** Fills fields added after a record was written (saved before 6.2: no checklist ticks). */
+/** Fills fields added after a record was written (6.1 records: no ticks; 6.2 records: no copy updates). */
 function withDefaults(record: SavedJob): SavedJob
 function withDefaults(record: SavedJob | undefined): SavedJob | undefined
 function withDefaults(record: SavedJob | undefined) {
-  return record && { ...record, checklist: Array.isArray(record.checklist) ? record.checklist : [] }
+  return (
+    record && {
+      ...record,
+      checklist: Array.isArray(record.checklist) ? record.checklist : [],
+      copyUpdates: Array.isArray(record.copyUpdates) ? record.copyUpdates : [],
+      keptVersion: typeof record.keptVersion === 'string' ? record.keptVersion : null,
+    }
+  )
 }
 
 /** Every saved job, most recently changed first. */
@@ -185,6 +192,55 @@ export function setChecklistItem(id: string, itemId: string, done: boolean, now 
         checklist: done ? [...record.checklist, itemId] : record.checklist.filter((tick) => tick !== itemId),
         updatedAt: now,
       }
+      await tx.store.put(updated)
+      await tx.done
+      return updated
+    },
+    { announce: true },
+  )
+}
+
+/**
+ * Replaces the saved copy with `job`, the same posting as it is now. A deadline that came from the
+ * posting follows the new posting; one the user entered stays. Status, notes, ticks, and the resume stay.
+ */
+export function updateSavedCopy(id: string, job: JobExtraction, now = Date.now()): Promise<SavedJob> {
+  return guard(
+    async () => {
+      const parsed = JobExtractionSchema.safeParse(job)
+      if (!parsed.success) throw new SavedJobError('invalid', 'This page’s analysis can’t be saved. Re-analyze the page and try again.')
+      const tx = (await db()).transaction('savedJobs', 'readwrite')
+      const record = withDefaults(await tx.store.get(id))
+      if (!record) throw new SavedJobError('not_found', 'This saved job no longer exists.')
+      if (parsed.data.canonicalUrl !== record.url) throw new SavedJobError('invalid', 'This page is a different posting from the saved job.')
+      const fresh = newSavedJob(parsed.data, { id, now })
+      const followPosting = record.deadlineSource !== 'user'
+      const updated: SavedJob = {
+        ...record,
+        job: parsed.data,
+        deadline: followPosting ? fresh.deadline : record.deadline,
+        deadlineSource: followPosting ? fresh.deadlineSource : record.deadlineSource,
+        copyUpdates: [...record.copyUpdates, now],
+        keptVersion: null,
+        updatedAt: now,
+      }
+      await tx.store.put(updated)
+      await tx.done
+      return updated
+    },
+    { announce: true },
+  )
+}
+
+/** Remembers that the user kept the saved copy rather than this version of the page. */
+export function keepSavedCopy(id: string, version: string): Promise<SavedJob> {
+  return guard(
+    async () => {
+      if (!version || version.length > 64) throw new SavedJobError('invalid', 'This choice can’t be saved.')
+      const tx = (await db()).transaction('savedJobs', 'readwrite')
+      const record = withDefaults(await tx.store.get(id))
+      if (!record) throw new SavedJobError('not_found', 'This saved job no longer exists.')
+      const updated: SavedJob = { ...record, keptVersion: version }
       await tx.store.put(updated)
       await tx.done
       return updated

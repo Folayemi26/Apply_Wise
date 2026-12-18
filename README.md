@@ -31,7 +31,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 3. Sponsorship + AI analysis | Sponsorship classifier, Supabase Edge Function, AI summaries with quote verification | ✅ Done (AI 🧪 not live-verified) |
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
-| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion | 🔜 In progress (6.1: save, status, deadline, notes, resume used; 6.2: search, filter, sort, deadline reminders, checklist ticks, CSV export) |
+| 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion, change detection, status history | ✅ Done |
 | 7. Quality + release | Accessibility, security review, privacy policy, Chrome Web Store prep | Planned |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
@@ -113,6 +113,8 @@ The **Saved** tab is a simple application tracker. Everything stays in this brow
 - **Deadline reminders** show while you haven't applied yet: "Due in 3 days", "Due tomorrow", "Due today", or "Deadline passed". A **Coming up** card lists deadlines in the next two weeks. Once a job is Applied or later, its deadline is shown as a plain date. Reminders appear only inside ApplyWise; there are no browser notifications.
 - **Checklist ticks:** tick materials off on the saved job's page or in the Checklist tab ("3 of 9 done"). Ticks save straight away.
 - **Export CSV** downloads every saved job (title, company, location, status, deadline, resume used, checklist progress, notes, dates, posting link) as a spreadsheet file. It's made in your browser; nothing is uploaded.
+- **Changes on revisit:** when you analyze a saved posting again and the employer has changed it, a card says what changed in plain terms (for example "Deadline changed: Jan 31, 2027 → Feb 14, 2027", sponsorship wording, requirements added or removed), with the wording from your saved copy and from the page now. **Update saved copy** takes the new version and keeps your status, notes, ticks, resume, and any deadline you entered. **Keep the old one** leaves the saved copy as it is and won't ask again unless the page changes once more. ApplyWise only checks when you analyze the page; it never re-checks postings in the background.
+- **History:** each saved job's page shows when you saved it, each status change, and each time you updated the saved copy, with dates and times.
 - **Open posting** goes back to the original page; **Delete** asks once more before removing it.
 - Saving in the popup updates an open side panel straight away. **Delete all local data** removes saved jobs too.
 

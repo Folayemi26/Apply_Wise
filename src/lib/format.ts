@@ -10,6 +10,11 @@ export function formatDate(iso: string): string {
   })
 }
 
+/** A moment in the user's time zone, e.g. "Jan 29, 2027, 10:00 AM". */
+export function formatDateTime(epochMs: number): string {
+  return new Date(epochMs).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
 export function formatMonth(yearMonth: string): string {
   const [year, month] = yearMonth.split('-').map(Number)
   return new Date(Date.UTC(year!, month! - 1, 1)).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', year: 'numeric' })

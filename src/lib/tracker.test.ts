@@ -16,6 +16,7 @@ import {
   localIsoDate,
   overdue,
   savedJobsCsv,
+  timelineEvents,
   viewSavedJobs,
 } from './tracker'
 
@@ -153,6 +154,26 @@ describe('checklist progress', () => {
     const job = saved('a', { checklist: [items[0]!.id, items[1]!.id, 'form-999'] })
     expect(checklistProgress(job)).toEqual({ done: 2, total: items.length })
     expect(checklistProgress(saved('b'))).toEqual({ done: 0, total: items.length })
+  })
+})
+
+describe('history timeline', () => {
+  it('starts with the save, then each status change and saved-copy update, oldest first', () => {
+    const job: SavedJob = {
+      ...saved('a', { updatedAt: 1000 }),
+      history: [
+        { status: 'interested', at: 1000 },
+        { status: 'applied', at: 3000 },
+        { status: 'interview', at: 5000 },
+      ],
+      copyUpdates: [4000],
+    }
+    expect(timelineEvents(job)).toEqual([
+      { at: 1000, label: 'Saved as Interested', kind: 'saved', status: 'interested' },
+      { at: 3000, label: 'Status: Applied', kind: 'status', status: 'applied' },
+      { at: 4000, label: 'Saved copy updated from the posting', kind: 'copy' },
+      { at: 5000, label: 'Status: Interview', kind: 'status', status: 'interview' },
+    ])
   })
 })
 

@@ -115,6 +115,27 @@ export function checklistProgress(saved: SavedJob): ChecklistProgress {
   return { done: items.filter((item) => saved.checklist.includes(item.id)).length, total: items.length }
 }
 
+// --- History -------------------------------------------------------------------
+
+export interface TimelineEvent {
+  at: number
+  label: string
+  kind: 'saved' | 'status' | 'copy'
+  status?: ApplicationStatus
+}
+
+/** The job's history: when it was saved, each status change, and each update of the saved copy, oldest first. */
+export function timelineEvents(saved: SavedJob): TimelineEvent[] {
+  const [first, ...rest] = saved.history
+  const events: TimelineEvent[] = [
+    { at: first!.at, label: `Saved as ${STATUS_LABELS[first!.status]}`, kind: 'saved', status: first!.status },
+    ...rest.map((change) => ({ at: change.at, label: `Status: ${STATUS_LABELS[change.status]}`, kind: 'status' as const, status: change.status })),
+    ...saved.copyUpdates.map((at) => ({ at, label: 'Saved copy updated from the posting', kind: 'copy' as const })),
+  ]
+  // Stable, so same-moment events keep the order above.
+  return events.sort((a, b) => a.at - b.at)
+}
+
 // --- CSV export ----------------------------------------------------------------
 
 /** Quotes a cell, and stops spreadsheet apps from running text that starts like a formula. */

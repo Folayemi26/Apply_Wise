@@ -21,9 +21,9 @@ import {
 } from '@/domain/saved-job'
 import { useResumes } from '@/hooks/use-resumes'
 import { useSavedJobs } from '@/hooks/use-saved-jobs'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { authorizationPill, checklistItems } from '@/lib/summaries'
-import { type DeadlineTone, checklistProgress, deadlineCue, localIsoDate } from '@/lib/tracker'
+import { type DeadlineTone, checklistProgress, deadlineCue, localIsoDate, timelineEvents } from '@/lib/tracker'
 
 // Green only for an offer; closed outcomes stay neutral so a rejection isn't shouted.
 export const STATUS_VARIANTS: Record<ApplicationStatus, BadgeVariant> = {
@@ -79,6 +79,32 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   )
 }
 
+function StatusTimeline({ saved }: { saved: SavedJob }) {
+  const events = timelineEvents(saved)
+  return (
+    <Card data-testid="saved-job-timeline">
+      <CardContent className="space-y-3 pt-5">
+        <p className="eyebrow">History</p>
+        <ol className="relative space-y-3.5 pl-5">
+          <span aria-hidden className="bg-border absolute top-1.5 bottom-1.5 left-[5px] w-px" />
+          {events.map((event, index) => (
+            <li key={`${event.at}-${index}`} className="relative" data-testid="timeline-event">
+              <span
+                aria-hidden
+                className={`ring-card absolute top-1 -left-5 size-[11px] rounded-full ring-[3px] ${
+                  event.kind === 'copy' ? 'bg-muted-foreground' : index === events.length - 1 || event.status === 'offer' ? 'bg-violet' : 'bg-violet/40'
+                }`}
+              />
+              <p className="text-[13px] leading-snug font-medium">{event.label}</p>
+              <p className="text-muted-foreground text-xs">{formatDateTime(event.at)}</p>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  )
+}
+
 /** One saved job: what it is, plus the status, deadline, resume, and notes the user keeps for it. */
 export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () => void }) {
   const { update, remove, tick, error } = useSavedJobs()
@@ -121,6 +147,7 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
   const cue = deadlineCue(saved, localIsoDate())
   const items = checklistItems(job)
   const progress = checklistProgress(saved)
+  const lastCopy = saved.copyUpdates.at(-1)
   const meta = [job.company.value, job.location.value].filter(Boolean).join(' · ')
   const deadlineHint =
     draft.deadline && draft.deadline === saved.deadline
@@ -163,8 +190,9 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
         </Button>
       </div>
       <p className="text-muted-foreground text-xs">
-        Saved {formatDate(new Date(saved.savedAt).toISOString().slice(0, 10))} from {PLATFORM_LABELS[job.platform]}. The details
-        above are from the posting as it was then.
+        Saved {formatDate(localIsoDate(saved.savedAt))} from {PLATFORM_LABELS[job.platform]}
+        {lastCopy ? `, saved copy updated ${formatDate(localIsoDate(lastCopy))}` : ''}. The details above are from the posting as it
+        was then.
       </p>
 
       {items.length > 0 && (
@@ -305,6 +333,8 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
           )}
         </div>
       </form>
+
+      <StatusTimeline saved={saved} />
     </div>
   )
 }

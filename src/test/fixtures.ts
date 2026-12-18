@@ -28,6 +28,34 @@ export function loadFixture(name: FixtureName): { href: string } {
   return { href: FIXTURE_URLS[name] }
 }
 
+/**
+ * The Greenhouse posting as if the employer edited it after it was saved: a later deadline, one
+ * requirement added and one removed, and a different sponsorship policy.
+ */
+export const GREENHOUSE_REVISIONS: [string, string][] = [
+  ['Applications close on January 31, 2027.', 'Applications close on February 14, 2027.'],
+  ['<li>Familiarity with Git and Linux</li>', '<li>Familiarity with Git and Linux</li>\n        <li>Experience with SQL databases</li>'],
+  ['        <li>Coursework in distributed systems or robotics</li>\n', ''],
+  [
+    'Northwind Robotics is unable to sponsor or take over sponsorship of an employment visa (for example, H-1B) now or in the future.',
+    'Northwind Robotics will sponsor an employment visa (for example, H-1B) for this role.',
+  ],
+]
+
+export function revise(html: string, revisions: [string, string][]): string {
+  return revisions.reduce((text, [from, to]) => {
+    if (!text.includes(from)) throw new Error(`Fixture text not found: ${from}`)
+    return text.replace(from, to)
+  }, html)
+}
+
+/** Loads `html` as the test document, like `loadFixture`. */
+export function loadHtml(html: string, href: string): { href: string } {
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  document.replaceChild(document.importNode(parsed.documentElement, true), document.documentElement)
+  return { href }
+}
+
 /** Performs the Ashby fixture's client-side render synchronously. */
 export function renderAshbyTemplate() {
   const template = document.getElementById('ashby-content') as HTMLTemplateElement
