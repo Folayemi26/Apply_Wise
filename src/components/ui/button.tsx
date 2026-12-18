@@ -14,7 +14,8 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/70',
         ghost: 'text-muted-foreground hover:bg-secondary hover:text-foreground',
         link: 'text-muted-foreground hover:text-foreground',
-        destructive: 'bg-destructive text-white hover:bg-destructive/90',
+        // Dark mode's red is light, so its label is dark to stay readable.
+        destructive: 'bg-destructive text-white hover:bg-destructive/90 dark:text-background',
       },
       size: {
         default: 'h-9 px-4 has-[>svg]:px-3',

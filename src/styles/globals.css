@@ -3,7 +3,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design tokens from the ApplyWise Figma prototype. */
+/* Design tokens from the ApplyWise Figma prototype. Text colors are tuned so
+   every text and background pair the UI uses meets WCAG AA (4.5:1); the
+   accessibility e2e test checks this on every screen in both themes. */
 :root {
   --radius: 0.75rem;
   --background: #ffffff;
@@ -17,22 +19,22 @@
   --secondary: #f5f4fa;
   --secondary-foreground: #17182f;
   --muted: #f6f5fa;
-  --muted-foreground: #6b6e85;
+  --muted-foreground: #62657c;
   --accent: #f4f1ff;
   --accent-foreground: #17182f;
-  --violet: #6b4eff;
+  --violet: #5a3df0;
   --violet-soft: #efebff;
   --highlight: #f4f1ff;
   --highlight-border: #e4ddfb;
-  --success: #1f8a5b;
+  --success: #1a7a50;
   --success-soft: #e6f6ee;
-  --warning: #b26a00;
+  --warning: #955800;
   --warning-soft: #fff4e0;
   --destructive: #c4372b;
   --destructive-soft: #fdecea;
   --border: #eceaf3;
   --input: #e4e2ee;
-  --ring: #6b4eff;
+  --ring: #5a3df0;
 }
 
 .dark {
@@ -51,7 +53,7 @@
   --muted-foreground: #a6a8c4;
   --accent: #2a2b55;
   --accent-foreground: #f2f1fa;
-  --violet: #8b74ff;
+  --violet: #b8aaff;
   --violet-soft: rgb(139 116 255 / 0.16);
   --highlight: #2a2b55;
   --highlight-border: rgb(139 116 255 / 0.22);
@@ -63,7 +65,7 @@
   --destructive-soft: rgb(255 138 122 / 0.14);
   --border: rgb(255 255 255 / 0.08);
   --input: rgb(255 255 255 / 0.14);
-  --ring: #8b74ff;
+  --ring: #b8aaff;
 }
 
 @theme inline {
