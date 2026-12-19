@@ -9,8 +9,9 @@ profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
 **Current state: Milestones 1–6 of 7 complete; Milestone 7 (quality and
-release) is in progress, with automated checks on GitHub and accessibility
-(WCAG 2.2 AA, see [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)) done.** This document describes both
+release) is in progress, with automated checks on GitHub, accessibility
+(WCAG 2.2 AA, see [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)), and the security
+and privacy review (see [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)) done.** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
@@ -187,11 +188,14 @@ real OpenAI API. With no backend configured, ApplyWise runs rules only.
    `MAX_BLOCK_CHARS`).
 4. **Edge Function.** `createSupabaseProvider` (`src/ai/provider.ts`) POSTs to
    `analyze-job` (`supabase/functions/analyze-job/index.ts`). The function
-   validates the body with `AnalyzeJobRequestSchema`, fences the posting
+   accepts only origins in the `ALLOWED_ORIGINS` secret, rate-limits each
+   client, caps the body at 1 MB, and validates it with the strict
+   `AnalyzeJobRequestSchema` (unknown fields are rejected). It fences the posting
    inside `<job_posting>` tags (`buildUserPrompt` in
    `supabase/functions/_shared/openai.ts`), calls the Responses API with a
    strict JSON schema (default model `gpt-4.1-mini`, overridable through the
-   `OPENAI_MODEL` secret), and validates the output with `parseResponsesOutput`.
+   `OPENAI_MODEL` secret) with `store: false` and a 45-second timeout, and
+   validates the output with `parseResponsesOutput`.
    The OpenAI key exists only as a Supabase secret.
 5. **Client checks.** The provider validates the response again with
    `AiJobAnalysisSchema`. `verifyAnalysis` (`src/ai/verify.ts`) keeps only
@@ -654,4 +658,4 @@ delete the database, the `blocking` handler closes this page's connection.
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
-| 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🔜 Planned |
+| 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🚧 In progress (CI, accessibility, security and privacy done) |

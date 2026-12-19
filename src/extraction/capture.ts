@@ -17,10 +17,12 @@ export function selectAdapter(url: URL, doc: Document): Adapter {
   return ADAPTERS.find((adapter) => adapter.matches(url, doc)) ?? generic
 }
 
+/** The page's canonical link, if it is a web address; otherwise the page's own address. */
 function canonicalUrl(doc: Document, url: URL): string {
   const href = doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href')
   try {
     const canonical = new URL(href || url.href, url.href)
+    if (canonical.protocol !== 'http:' && canonical.protocol !== 'https:') return url.href
     canonical.hash = ''
     return canonical.toString()
   } catch {
@@ -49,7 +51,7 @@ export function capturePage(doc: Document, href: string, ready: boolean): PageSn
   let blocks: TextBlock[] = capture.description ? collectBlocks(capture.description) : []
   let descriptionLocation = capture.descriptionLocation
   const jsonLdBlocks = jsonLd?.descriptionHtml
-    ? collectBlocks(htmlToFragment(doc, jsonLd.descriptionHtml), { checkVisibility: false })
+    ? collectBlocks(htmlToFragment(jsonLd.descriptionHtml), { checkVisibility: false })
     : []
   const blockChars = (list: TextBlock[]) => list.reduce((sum, block) => sum + block.text.length, 0)
   if (jsonLdBlocks.length && blockChars(jsonLdBlocks) > blockChars(blocks) * 1.2) {

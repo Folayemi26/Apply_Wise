@@ -17,6 +17,10 @@ export default defineConfig(({ mode }) => ({
     target: 'esnext',
     // The browser-test build (extra host permission, tab override) never lands in dist/.
     outDir: mode === 'e2e' ? 'dist-e2e' : 'dist',
+    rollupOptions: {
+      // Extension pages that the manifest doesn't name (it lists the popup and side panel).
+      input: { privacy: 'src/app/privacy/index.html' },
+    },
   },
   server: {
     port: 5173,

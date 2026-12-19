@@ -1,6 +1,7 @@
 // Request handling for the `resume-feedback` Edge Function. Pure (standard Request/Response and
 // injected dependencies, no Deno APIs) so every check is unit-testable with Vitest.
-import { type RateLimiter, clientKey } from './rate-limit.ts'
+import { allowedOrigins, corsHeaders, type HandlerDeps, readLimitedBody } from './http.ts'
+import { clientKey } from './rate-limit.ts'
 import {
   type AiResumeFeedback,
   AiResumeFeedbackSchema,
@@ -15,14 +16,7 @@ import {
 export const DEFAULT_FEEDBACK_MODEL = 'gpt-4.1-mini'
 export const OPENAI_TIMEOUT_MS = 45_000
 
-export interface FeedbackHandlerDeps {
-  env: (name: string) => string | undefined
-  fetch: typeof fetch
-  limiter: RateLimiter
-  now: () => number
-  /** Receives fixed messages and status codes only: never resume, posting, or model text. */
-  log: (message: string, status?: number) => void
-}
+export type FeedbackHandlerDeps = HandlerDeps
 
 export class RefusalError extends Error {}
 
@@ -55,26 +49,9 @@ export function parseFeedbackOutput(payload: unknown): AiResumeFeedback {
   throw new Error('no output text')
 }
 
-function allowedOrigins(deps: FeedbackHandlerDeps): string[] {
-  return (deps.env('ALLOWED_ORIGINS') ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-}
-
-function corsHeaders(origin: string | null, allowed: string[]): Record<string, string> {
-  return {
-    // With an allowlist, only those origins are echoed back; without one, any origin (local development).
-    'Access-Control-Allow-Origin': allowed.length ? (origin && allowed.includes(origin) ? origin : 'null') : '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin',
-  }
-}
-
 export async function handleResumeFeedback(req: Request, deps: FeedbackHandlerDeps): Promise<Response> {
   const origin = req.headers.get('origin')
-  const allowed = allowedOrigins(deps)
+  const allowed = allowedOrigins(deps.env)
   const headers = corsHeaders(origin, allowed)
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
 
@@ -90,10 +67,8 @@ export async function handleResumeFeedback(req: Request, deps: FeedbackHandlerDe
     return json({ error: 'AI is not configured' }, 500)
   }
 
-  const declared = Number(req.headers.get('content-length') ?? '0')
-  if (declared > MAX_FEEDBACK_BODY_BYTES) return json({ error: 'Request too large' }, 413)
-  const raw = await req.text()
-  if (new TextEncoder().encode(raw).length > MAX_FEEDBACK_BODY_BYTES) return json({ error: 'Request too large' }, 413)
+  const raw = await readLimitedBody(req, MAX_FEEDBACK_BODY_BYTES)
+  if (raw === null) return json({ error: 'Request too large' }, 413)
 
   let body: unknown
   try {

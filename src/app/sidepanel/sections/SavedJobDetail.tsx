@@ -24,6 +24,7 @@ import { useSavedJobs } from '@/hooks/use-saved-jobs'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { authorizationPill, checklistItems } from '@/lib/summaries'
 import { type DeadlineTone, checklistProgress, deadlineCue, localIsoDate, timelineEvents } from '@/lib/tracker'
+import { openWebUrl } from '@/services/tabs'
 
 // Green only for an offer; closed outcomes stay neutral so a rejection isn't shouted.
 export const STATUS_VARIANTS: Record<ApplicationStatus, BadgeVariant> = {
@@ -185,7 +186,7 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
             {cue.label}
           </Badge>
         )}
-        <Button size="sm" variant="link" className="h-7 px-1" onClick={() => void chrome.tabs.create({ url: saved.url })}>
+        <Button size="sm" variant="link" className="h-7 px-1" onClick={() => openWebUrl(saved.url)}>
           <ExternalLink /> Open posting
         </Button>
       </div>

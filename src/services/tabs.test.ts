@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveTheme } from '@/hooks/use-theme'
-import { isScannableUrl } from './tabs'
+import { isScannableUrl, openWebUrl } from './tabs'
 
 describe('isScannableUrl', () => {
   it.each([
@@ -22,5 +22,21 @@ describe('resolveTheme', () => {
     expect(resolveTheme('system', false)).toBe('light')
     expect(resolveTheme('light', true)).toBe('light')
     expect(resolveTheme('dark', false)).toBe('dark')
+  })
+})
+
+describe('openWebUrl', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('opens web addresses and ignores anything else a page could supply', () => {
+    const create = vi.fn(async () => ({}))
+    vi.stubGlobal('chrome', { ...globalThis.chrome, tabs: { create } })
+    openWebUrl('https://jobs.lever.co/acme/1')
+    openWebUrl('javascript:alert(1)')
+    openWebUrl('file:///etc/passwd')
+    openWebUrl('chrome://settings')
+    expect(create.mock.calls).toEqual([[{ url: 'https://jobs.lever.co/acme/1' }]])
   })
 })

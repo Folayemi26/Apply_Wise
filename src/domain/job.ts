@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { EvidenceSchema, EvidenceSourceSchema, fieldSchema } from './evidence'
+import { WebUrlSchema } from './url'
 
 export const PlatformSchema = z.enum(['greenhouse', 'lever', 'ashby', 'workday', 'linkedin', 'generic'])
 export type Platform = z.infer<typeof PlatformSchema>
@@ -55,8 +56,8 @@ export const FormFieldSchema = z.object({
 export type FormField = z.infer<typeof FormFieldSchema>
 
 export const PageSnapshotSchema = z.object({
-  url: z.url(),
-  canonicalUrl: z.url(),
+  url: WebUrlSchema,
+  canonicalUrl: WebUrlSchema,
   pageTitle: z.string(),
   platform: PlatformSchema,
   capturedAt: z.iso.datetime(),
@@ -134,8 +135,8 @@ export type Salary = z.infer<typeof SalarySchema>
 
 export const JobExtractionSchema = z.object({
   id: z.string(),
-  url: z.url(),
-  canonicalUrl: z.url(),
+  url: WebUrlSchema,
+  canonicalUrl: WebUrlSchema,
   platform: PlatformSchema,
   extractedAt: z.iso.datetime(),
   /** Hash of the description text, for detecting changes on revisit. */

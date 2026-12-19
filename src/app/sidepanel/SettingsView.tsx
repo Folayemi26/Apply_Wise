@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { type ThemePreference, ThemePreferenceSchema } from '@/domain/settings'
 import { env } from '@/lib/env'
 import { deleteAllLocalData } from '@/services/data-deletion'
+import { openPrivacyPolicy } from '@/services/tabs'
 import { useAppStore } from '@/state/use-app-store'
 
 const THEME_LABELS: Record<ThemePreference, string> = { system: 'Match system', light: 'Light', dark: 'Dark' }
@@ -115,6 +116,10 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
           )}
         </CardContent>
       </Card>
+
+      <Button variant="link" size="sm" className="-ml-1 px-1" onClick={openPrivacyPolicy}>
+        Privacy policy <ExternalLink aria-hidden />
+      </Button>
     </div>
   )
 }

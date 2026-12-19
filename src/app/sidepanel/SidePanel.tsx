@@ -13,6 +13,7 @@ import { type SectionId, SectionIdSchema } from '@/domain/settings'
 import { useAiAnalysis } from '@/hooks/use-ai-analysis'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { checklistItems } from '@/lib/summaries'
+import { openWebUrl } from '@/services/tabs'
 import { useAppStore, useHasHydrated } from '@/state/use-app-store'
 import { PageChanges } from './PageChanges'
 import { ProfileView } from './ProfileView'
@@ -108,7 +109,7 @@ export function SidePanel() {
                   <Settings /> Settings
                 </DropdownMenuItem>
                 {job && (
-                  <DropdownMenuItem onSelect={() => void chrome.tabs.create({ url: job.canonicalUrl })}>
+                  <DropdownMenuItem onSelect={() => openWebUrl(job.canonicalUrl)}>
                     <ExternalLink /> Open posting
                   </DropdownMenuItem>
                 )}

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { JobExtractionSchema } from './job'
+import { WebUrlSchema } from './url'
 
 /** Mirrors `application_status` in the Supabase schema, so a future sync needs no mapping. */
 export const APPLICATION_STATUSES = [
@@ -51,7 +52,7 @@ export type StatusChange = z.infer<typeof StatusChangeSchema>
 export const SavedJobSchema = z.object({
   id: z.string().min(1),
   /** The posting's canonical URL; one saved record per posting. */
-  url: z.url(),
+  url: WebUrlSchema,
   savedAt: z.number().int(),
   updatedAt: z.number().int(),
   status: ApplicationStatusSchema,

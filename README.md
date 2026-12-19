@@ -32,7 +32,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion, change detection, status history | ✅ Done |
-| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks and accessibility done) |
+| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks, accessibility, and security and privacy review done) |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
 
@@ -55,7 +55,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and miles
 - **Source** links under each value reveal the verbatim text, where it was found, and how it was extracted.
 - **Re-analyze page**, plus a banner when the tab moves to a new page (such as the next application step).
 - **Your profile** (from the menu or the Eligibility tab): degree, enrollment, field of study, graduation month, GPA, years of experience, skills, and work authorization status. Every field is optional.
-- Settings for theme, automatic scanning, optional cloud AI (job analysis and resume feedback), and **Delete all local data**.
+- Settings for theme, automatic scanning, optional cloud AI (job analysis and resume feedback), and **Delete all local data**, plus a link to the [privacy policy](PRIVACY.md), which is also bundled in the extension.
 
 ### Eligibility comparison
 With a profile saved, the Eligibility tab compares you with each requirement the posting states, using fixed rules:
@@ -152,7 +152,7 @@ Without a backend configured (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, 
 | --- | --- |
 | `npm run typecheck` | TypeScript checks |
 | `npm test` | Vitest unit tests (extraction rules, adapters against fixtures, shared state, manifest, eligibility, skills, resume parsing and comparison, AI request and verification checks, Edge Function handlers) |
-| `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests, including an accessibility check of every screen in both themes ([`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)) |
+| `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests, including an accessibility check of every screen in both themes ([`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)) and security checks (no tracking content loads from a posting; the extension's pages can reach only the extension and its backend) |
 | `npm run check` | All of the above |
 
 Before running browser tests for the first time, install Playwright's Chromium:
@@ -174,6 +174,7 @@ src/
     sidepanel/      Side panel, sections, settings, profile
     background/     Service worker
     content/        Content script, injected only when you scan
+    privacy/        Privacy policy page (shows PRIVACY.md)
   components/       Shared UI (evidence, states) and shadcn/ui primitives
   domain/           Zod schemas: evidence, jobs, settings, messages, profile, eligibility, resumes, saved jobs
   extraction/       Platform adapters, DOM readers, field rules
@@ -190,8 +191,14 @@ supabase/           Edge Functions (job analysis, resume feedback), shared AI co
 fixtures/pages/     Synthetic job pages for each supported platform
 fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)
 e2e/                Playwright tests
-docs/               Architecture, milestone plan, accessibility
+docs/               Architecture, milestone plan, accessibility, security review
 ```
+
+## Privacy and security
+
+- [`PRIVACY.md`](PRIVACY.md): what ApplyWise reads, keeps, and sends, in plain language.
+- [`SECURITY.md`](SECURITY.md): how to report a security problem privately.
+- [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md): the security and privacy review, with accepted risks and backend deployment notes.
 
 ## Contributing
 
