@@ -42,3 +42,33 @@ test('finds requirements in a posting with no headings', async ({ context, servi
   await panel.getByRole('tab', { name: 'Eligibility' }).click()
   await expect(panel.getByText('Experience with Python is a plus.', { exact: true }).first()).toBeVisible()
 })
+
+const SELF_ID = 'https://job-boards.greenhouse.io/harborlightfund/jobs/5550001'
+
+test('marks unmarked and self-identification questions "Not required" and reads "What we hope you have" as preferred', async ({ context, serviceWorker, openExtensionPage }) => {
+  await serveFixture(context, SELF_ID, 'forms/greenhouse-self-id.html')
+  const jobPage = await context.newPage()
+  await jobPage.goto(SELF_ID)
+  const tabId = await tabIdFor(serviceWorker, SELF_ID)
+
+  const panel = await openExtensionPage('sidepanel', tabId)
+  await acceptConsent(panel)
+  await panel.getByRole('button', { name: 'Scan current tab' }).click()
+  await expect(panel.getByText('Software Engineer, New Grad').first()).toBeVisible()
+
+  await panel.getByRole('tab', { name: /Checklist/ }).click()
+  const items = panel.getByTestId('checklist-items')
+  const badgeFor = (title: string) => items.locator('div', { has: panel.getByText(title, { exact: true }) }).last()
+  await expect(badgeFor('LinkedIn Profile')).toContainText('Required')
+  for (const title of ['Website', 'What is your gender?', 'What is your ethnicity?', 'Veteran Status', 'I have a physical disability']) {
+    await expect(badgeFor(title)).toContainText('Not required')
+  }
+  await expect(items.getByText('Unclear', { exact: true })).toHaveCount(0)
+  await expect(panel.getByTestId('checklist-summary')).toHaveText('8 items · 2 required')
+
+  // Preferred, not required: on the Eligibility tab under preferred items.
+  await panel.getByRole('tab', { name: 'Eligibility' }).click()
+  const preferredCard = panel.locator('[data-slot="card"]', { has: panel.getByText('Preferred qualifications', { exact: true }) })
+  await expect(preferredCard.getByText('Interest in LLMs or applying AI to practical problems', { exact: true })).toBeVisible()
+  await expect(preferredCard.getByText('Exposure to cloud platforms, distributed systems, or event-driven architectures', { exact: true })).toBeVisible()
+})

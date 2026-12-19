@@ -221,7 +221,7 @@ export function SavedJobDetail({ saved, onBack }: { saved: SavedJob; onBack: () 
                           {item.title}
                         </span>
                         <span className="text-muted-foreground block text-xs leading-snug">
-                          {[item.requirement === 'required' ? 'Required' : item.requirement === 'optional' ? 'Optional' : null, item.detail]
+                          {[item.requirement === 'required' ? 'Required' : item.requirement === 'optional' ? 'Not required' : null, item.detail]
                             .filter(Boolean)
                             .join(' · ')}
                         </span>

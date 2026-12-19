@@ -146,8 +146,8 @@ describe('checklistItems', () => {
     expect(items.map((item) => [item.title, item.kind, item.requirement, item.detail])).toEqual([
       ['Resume/CV', 'upload', 'required', 'Accepts PDF, DOC, DOCX'],
       ['Unofficial Transcript', 'upload', 'required', 'Accepts PDF'],
-      ['Cover Letter', 'upload', 'unknown', 'File upload'],
-      ['LinkedIn Profile', 'link', 'unknown', 'Link'],
+      ['Cover Letter', 'upload', 'optional', 'File upload'],
+      ['LinkedIn Profile', 'link', 'optional', 'Link'],
       ['GitHub or portfolio URL', 'link', 'optional', 'Link'],
       ['Are you legally authorized to work in the United States?', 'authorization', 'required', 'Answer options: Yes / No'],
       [
@@ -157,7 +157,7 @@ describe('checklistItems', () => {
         'Answer options: Yes / No',
       ],
       ['Why are you interested in Northwind Robotics?', 'written', 'required', '250-word limit'],
-      ['Which office would you prefer?', 'question', 'unknown', 'Options: Boston / Remote'],
+      ['Which office would you prefer?', 'question', 'optional', 'Options: Boston / Remote'],
     ])
   })
 
