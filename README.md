@@ -12,7 +12,7 @@ Click the ApplyWise icon on a job posting, and the side panel shows five tabs:
 
 - **Overview:** the title, company, location, pay, deadline, and core qualifications, found even when the posting has no "Requirements" heading.
 - **Eligibility:** what the posting says about sponsorship, CPT, OPT, citizenship, and clearance, and how your optional profile compares with each stated requirement.
-- **Resume:** your resume versions (PDF or DOCX), which of the posting's skills each one shows, which version fits best, and suggestions that stick to what you've already written.
+- **Resume:** a skill match rating for your resume (PDF or DOCX), which of the posting's skills it shows, which version fits best, and numbered suggestions that stick to what you've already written.
 - **Checklist:** the documents and questions the application asks for, to tick off as you prepare.
 - **Saved:** the jobs you're tracking, with status, deadline, notes, and checklist progress, plus CSV export.
 

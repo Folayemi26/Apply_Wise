@@ -371,8 +371,8 @@ extensible; no AI is needed for basic matching.
    (`src/resume/requirements.ts`) returns required or preferred
    qualifications that name no recognized skill and aren't wholly checked by
    other rules (education, graduation, GPA, authorization). They are quoted in
-   Keyword coverage for review and counted in the recommendation's reasons,
-   never scored or dropped. Computed on demand; no schema change.
+   the skills card for review and counted in the match card and the
+   recommendation's reasons, never scored or dropped. Computed on demand; no schema change.
 5. **Profile skills.** `parseProfileSkills` keeps entries in typed order:
    known skills become standard names, entries containing known skills keep
    those, and anything else is saved as typed (up to 60 characters).
@@ -393,9 +393,21 @@ Status: ✅ implemented (Milestone 5, part 5.2).
    counted. A found skill quotes up to two resume lines (evidence source `resume`,
    located by section heading), ranking contact details last; every skill
    also carries the posting's own evidence. A posting with no recognized
-   skills gives an explicit empty state, not "0 of 0". There is no overall
-   score: `KeywordCoverage` shows counts per tier. It is computed on demand
+   skills gives an explicit empty state, not "0 of 0". `KeywordCoverage`
+   shows the found and missing skills as chips. It is computed on demand
    and never stored.
+4. **Match rating** (Milestone 9, part 9.1). `matchScore`
+   (`src/resume/match.ts`) turns the coverage counts into one rounded
+   percentage, weighting required skills by `REQUIRED_WEIGHT` (2):
+   (2 × required found + preferred found) ÷ (2 × required total + preferred
+   total). `bandOf` labels it (80, 60, and 40 are the cut-offs). `scoreGain`
+   gives the exact rise in that percentage if the version also showed some
+   missing skills, for the suggestion cards. `profileFit` counts the
+   Eligibility rows for degree, field, graduation, GPA, and experience that
+   the profile meets; it's shown beside the percentage, not inside it.
+   `ResumeMatch` shows the ring, the tiles, and the sum, says it isn't an ATS
+   score or a hiring prediction, and holds the version picker every resume
+   card follows.
 3. **Profile skills.** `skillsToOffer` (`src/resume/profile-skills.ts`) lists
    recognized skills from the resume's non-contact sections that the profile
    lacks (case-insensitive). The checklist starts fully ticked; only on
@@ -749,3 +761,4 @@ Status: ✅ implemented (Milestone 7).
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | ✅ Done (store submission is the owner's step) |
 | 8 | Extraction accuracy | Requirements found without a "Requirements" heading (8.1); not-required form questions and "What we hope you have" headings (8.2) | 🚧 In progress (8.1 and 8.2 done) |
+| 9 | Resume experience | Skill match rating, skill chips, numbered suggestions with their exact rise (9.1) | 🚧 In progress (9.1 done) |

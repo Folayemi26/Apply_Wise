@@ -56,6 +56,8 @@ test('suggests only what other versions or the profile already show, with eviden
   // The newest version (resume-data) is chosen by default. Java and Linux come from the other version,
   // Docker from the profile, and the GPA because the profile meets the minimum and this version states none.
   await expect(card.getByTestId('suggestions-profile-hint')).toHaveCount(0)
+  // Profile fit: graduation and GPA are met; the degree and field can't be checked without them in the profile.
+  await expect(panel.getByTestId('match-profile-fit')).toHaveText('2 / 4')
   const rows = card.locator('[data-testid^="suggestion-"][data-kind]')
   await expect(rows).toHaveCount(4)
   await expect(card.getByTestId('suggestion-other_version:Java').getByTestId('suggestion-text')).toHaveText(
@@ -78,13 +80,22 @@ test('suggests only what other versions or the profile already show, with eviden
   await expect(evidence).toContainText('“Python, Java, TypeScript, React, SQL, Git, Linux”')
   await expect(evidence).toContainText('Resume · Version "resume-text", Section "Technical Skills"')
 
-  // Skills with no sign anywhere are listed, never suggested.
+  // Numbered steps, biggest rise in the match first; each skill step shows its exact rise.
+  await expect(rows.locator('p.font-semibold')).toHaveText(['Add Java', 'Add Linux', 'Add Docker', 'Add your GPA'])
+  await expect(card.getByTestId('suggestion-other_version:Java').getByTestId('suggestion-gain')).toHaveText('+15% match')
+  await expect(card.getByTestId('suggestion-profile:Docker').getByTestId('suggestion-gain')).toHaveText('+7% match')
+  await expect(card.getByTestId('suggestion-gpa').getByTestId('suggestion-gain')).toHaveCount(0)
+  // All three together: (2 × 4 + 1) ÷ 13 = 69%, from 31%.
+  await expect(card.getByTestId('suggestions-potential')).toHaveText('Up to +38%')
+
+  // Skills with no sign anywhere are listed, never suggested, behind one row.
   const notShown = card.getByTestId('suggestions-not-shown')
+  await notShown.getByRole('button', { name: 'Not in your resumes or profile (3)' }).click()
   await expect(notShown).toContainText('Only include one if you really have it.')
   await expect(notShown.locator('[data-slot="badge"]')).toHaveText(['C++ · Required', 'Kubernetes · Preferred', 'Distributed Systems · Preferred'])
 
   // Picking the other version in Keyword coverage updates the card.
-  await panel.getByTestId('keyword-coverage').getByLabel('Resume version').selectOption({ label: 'resume-text' })
+  await panel.getByTestId('resume-match').getByLabel('Resume version').selectOption({ label: 'resume-text' })
   await expect(card.getByRole('heading', { name: 'resume-text' })).toBeVisible()
   await expect(rows).toHaveCount(1)
   await expect(card.getByTestId('suggestion-profile:Docker')).toBeVisible()

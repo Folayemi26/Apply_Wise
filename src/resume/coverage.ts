@@ -61,7 +61,7 @@ export function resumeSkillEvidence(resume: Pick<ResumeSummary, 'sections'>): Ma
 /**
  * Compares one resume version with the skills a posting names, using the same skills dictionary on both
  * sides. Each result quotes the posting and, when found, the resume line. Only `required` and `preferred`
- * skills are counted; there is no overall score.
+ * skills are counted. `matchScore` (./match) turns these counts into the match rating.
  */
 export function assessCoverage(job: Pick<JobExtraction, 'skills'>, resume: Pick<ResumeSummary, 'sections'>): CoverageResult {
   const inResume = resumeSkillEvidence(resume)

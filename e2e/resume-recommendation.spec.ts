@@ -38,19 +38,16 @@ test('suggests a default version from skill coverage, explains ties, and never o
 
   await panel.getByRole('button', { name: 'Scan current tab' }).click()
   const card = panel.getByTestId('version-recommendation')
-  // Labeled as skill coverage only, with what it does not predict.
-  await expect(card).toContainText('Skill-coverage recommendation')
-  await expect(card.getByTestId('recommendation-disclaimer')).toHaveText(DISCLAIMER)
-  // One version: its counts, no comparison.
-  await expect(card.getByTestId('recommended-name')).toHaveText('resume-text')
-  await expect(card.getByTestId('recommendation-reasons')).toHaveText(
-    'This is your only version. ApplyWise detected 4 of 5 required skills and 0 of 3 preferred skills in it.',
-  )
-  await expect(card.getByTestId('version-table')).toHaveCount(0)
+  // One version: nothing to compare, so no recommendation card; the match card shows its counts.
+  await expect(panel.getByTestId('resume-match').getByTestId('match-tiles')).toContainText('Required skills4 / 5')
+  await expect(card).toHaveCount(0)
 
   // The newer DOCX shows fewer required skills, so the older PDF is still the default.
   await input.setInputFiles(fixture('resume-data.docx'))
   await expect(panel.getByTestId('resume-name')).toHaveText(['resume-data', 'resume-text'])
+  // Labeled as skill coverage only, with what it does not predict.
+  await expect(card).toContainText('Skill-coverage recommendation')
+  await expect(card.getByTestId('recommendation-disclaimer')).toHaveText(DISCLAIMER)
   await expect(card.getByRole('heading', { name: 'Which version to use' })).toBeVisible()
   await expect(card.getByTestId('recommended-name')).toHaveText('resume-text')
   await expect(card.getByTestId('recommendation-reasons').getByRole('listitem')).toHaveText([
@@ -72,7 +69,7 @@ test('suggests a default version from skill coverage, explains ties, and never o
 
   // The coverage card keeps the user's choice; the recommendation doesn't change it.
   const coverage = panel.getByTestId('keyword-coverage')
-  const versionSelect = coverage.getByLabel('Resume version')
+  const versionSelect = panel.getByTestId('resume-match').getByLabel('Resume version')
   await expect(coverage.getByTestId('coverage-summary')).toHaveText('Required: 2 of 5 detected · Preferred: 0 of 3 detected')
   await versionSelect.selectOption({ label: 'resume-data' })
 

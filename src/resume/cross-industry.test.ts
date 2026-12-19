@@ -50,7 +50,7 @@ describe('skills across industries, with no industry chosen', () => {
 
     const result = recommendResume(job, [general, banking])
     expect(result.recommendedId).toBe('banking')
-    expect(result.reasons.at(-1)).toBe("2 requirements weren't recognized as skills and aren't counted; review them in Keyword coverage.")
+    expect(result.reasons.at(-1)).toBe("2 requirements weren't recognized as skills and aren't counted; review them under Not counted in the skills card.")
     expect(result.unrecognizedCount).toBe(2)
   })
 
@@ -68,7 +68,7 @@ describe('skills across industries, with no industry chosen', () => {
     expect(result.status).toBe('single')
     expect(result.reasons).toEqual([
       'This is your only version. ApplyWise detected 3 of 3 required skills and 0 of 1 preferred skill in it.',
-      "1 requirement wasn't recognized as a skill and isn't counted; review it in Keyword coverage.",
+      "1 requirement wasn't recognized as a skill and isn't counted; review it under Not counted in the skills card.",
     ])
   })
 

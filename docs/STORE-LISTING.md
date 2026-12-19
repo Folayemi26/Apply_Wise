@@ -37,7 +37,7 @@ Open a posting, click the ApplyWise icon, and the side panel shows:
 
 • Job brief: title, company, location, pay, deadline, and the key qualifications (even when the posting has no "Requirements" heading), each linked to the text it came from. Anything the posting doesn't say is marked "Not stated", never guessed.
 • Eligibility and sponsorship: what the posting says about work authorization, visa sponsorship, CPT, OPT, citizenship, and clearance. Fill in an optional profile and ApplyWise compares it with each stated requirement: degree, graduation date, GPA, experience, and skills.
-• Resume: upload your resume versions (PDF or DOCX). ApplyWise shows which of the posting's skills each version covers and which version fits best, with suggestions that stick to what your resume already says.
+• Resume: upload your resume versions (PDF or DOCX). ApplyWise rates how well each version shows the posting's skills, with the simple sum behind the rating, shows which skills are found and missing, and suggests what to add, using only what your resumes and profile already say.
 • Checklist: the documents and questions the application asks for, such as resume, cover letter, transcript, written answers with word limits, and links. Tick them off as you prepare.
 • Saved: keep the jobs you care about with a status, deadline, notes, and checklist progress. Search, filter, sort, and export to CSV.
 
