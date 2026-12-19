@@ -152,4 +152,6 @@ playwright-report
 .env
 .env.local
 dist-e2e
+dist-store
+release
 !.env.e2e

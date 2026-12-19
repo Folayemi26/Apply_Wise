@@ -24,6 +24,7 @@
   "include": [
     "src",
     "e2e",
+    "store",
     "supabase/functions/_shared",
     "manifest.config.ts",
     "vite.config.ts",

@@ -75,7 +75,8 @@ function pixel(u, v) {
   return BG
 }
 
-function png(size) {
+function png(size, padding = 0) {
+  const art = size - 2 * padding
   const SS = 4 // supersampling for smooth edges
   const raw = Buffer.alloc(size * (size * 4 + 1))
   for (let y = 0; y < size; y++) {
@@ -84,7 +85,7 @@ function png(size) {
       let r = 0, g = 0, b = 0, a = 0
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const color = pixel((x + (sx + 0.5) / SS) / size, (y + (sy + 0.5) / SS) / size)
+          const color = pixel((x - padding + (sx + 0.5) / SS) / art, (y - padding + (sy + 0.5) / SS) / art)
           if (!color) continue
           r += color[0]; g += color[1]; b += color[2]; a += 255
         }
@@ -112,5 +113,10 @@ function png(size) {
 }
 
 mkdirSync('public/icons', { recursive: true })
-for (const size of [16, 32, 48, 128]) writeFileSync(`public/icons/icon-${size}.png`, png(size))
+// The Chrome Web Store asks for 96x96 artwork centered in the 128x128 icon, with
+// 16 pixels of transparent padding on each side. The toolbar sizes fill their canvas.
+const PADDING = { 16: 0, 32: 0, 48: 0, 128: 16 }
+for (const [size, padding] of Object.entries(PADDING)) {
+  writeFileSync(`public/icons/icon-${size}.png`, png(Number(size), padding))
+}
 console.log('Wrote public/icons/icon-{16,32,48,128}.png')

@@ -12,6 +12,7 @@ import { DegreeLevelSchema } from '@/domain/job'
 import { emptyProfile, type Profile, ProfileSchema, WORK_AUTHORIZATION_LABELS, WorkAuthorizationSchema } from '@/domain/profile'
 import { isRecognizedSkill, parseProfileSkills } from '@/skills'
 import { DEGREE_LABELS } from '@/lib/format'
+import { env } from '@/lib/env'
 import { useAppStore } from '@/state/use-app-store'
 
 /** Form values as typed. Empty strings mean "not set". */
@@ -106,8 +107,8 @@ export function ProfileView({ onBack }: { onBack: () => void }) {
       <SectionHeader eyebrow="Optional" title="Your profile" focusOnMount />
       <p className="text-muted-foreground flex gap-2 text-[13px] leading-snug">
         <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Used only to compare you with a posting's stated requirements. Stored in this browser and never sent to the AI
-        backend. Skip anything you'd rather not share.
+        Used only to compare you with a posting's stated requirements. Stored in this browser and never sent
+        {env.backendConfigured ? ' to the AI backend' : ' anywhere'}. Skip anything you'd rather not share.
       </p>
 
       <form

@@ -1,7 +1,8 @@
 # Security and privacy review
 
 Reviewed: December 19, 2026, for version 0.1.0, before the first Chrome Web Store
-release (Milestone 7, Part 7.3).
+release (Milestone 7, Part 7.3). Version 1.0.0, the first store release, is the
+local-only build: it has no backend, so the AI path below is not part of it.
 
 This review covers the extension, the two Supabase Edge Functions it can call,
 and the build and test setup. It lists what ApplyWise handles, how each risk is
@@ -141,6 +142,10 @@ service.
   runs only at build time on our own HTML, never in the extension. The only
   fix offered downgrades the plugin to an older major version, so it is
   accepted until the plugin updates.
+- **The page reader is detectable.** The content script is listed in
+  `web_accessible_resources` (the build plugin adds this so it can load the
+  script into a tab), so a website could check whether ApplyWise is
+  installed by requesting that file. It learns nothing else.
 - **URL polling.** While injected, the content script checks the page's
   address once a second to notice single-page navigation. It sends only the
   new address to the extension, and only when it changes.

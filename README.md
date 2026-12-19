@@ -32,7 +32,7 @@ ApplyWise is being built in milestones. This table reflects what works today.
 | 4. Applicant profile + eligibility | Optional profile, rule-based requirement comparison | ✅ Done |
 | 5. Resume intelligence | PDF/DOCX upload, parsing, versions, keyword coverage, version recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI feedback 🧪 not live-verified) |
 | 6. Application tracker + checklist | Saved jobs, statuses, deadlines, notes, checklist completion, change detection, status history | ✅ Done |
-| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | 🚧 In progress (automated checks, accessibility, and security and privacy review done) |
+| 7. Quality + release | Automated checks on GitHub, accessibility, security review, privacy policy, Chrome Web Store prep | ✅ Done (ready to submit; see [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md)) |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and milestone plan.
 
@@ -154,6 +154,8 @@ Without a backend configured (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, 
 | `npm test` | Vitest unit tests (extraction rules, adapters against fixtures, shared state, manifest, eligibility, skills, resume parsing and comparison, AI request and verification checks, Edge Function handlers) |
 | `npm run test:e2e` | Builds a test version of the extension and runs Playwright browser tests, including an accessibility check of every screen in both themes ([`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)) and security checks (no tracking content loads from a posting; the extension's pages can reach only the extension and its backend) |
 | `npm run check` | All of the above |
+| `npm run package` | Builds the local-only Chrome Web Store version, checks it, and zips it to `release/applywise-<version>.zip` |
+| `npm run store:assets` | Remakes the store screenshots and promo tile in `store/` |
 
 Before running browser tests for the first time, install Playwright's Chromium:
 
@@ -191,7 +193,9 @@ supabase/           Edge Functions (job analysis, resume feedback), shared AI co
 fixtures/pages/     Synthetic job pages for each supported platform
 fixtures/resumes/   Synthetic resume files (from scripts/generate-resume-fixtures.mjs)
 e2e/                Playwright tests
-docs/               Architecture, milestone plan, accessibility, security review
+store/              Chrome Web Store images and the script that makes them
+scripts/            Icon and fixture generators, store packaging
+docs/               Architecture, milestone plan, accessibility, security review, store listing, release checklist
 ```
 
 ## Privacy and security
@@ -199,6 +203,7 @@ docs/               Architecture, milestone plan, accessibility, security review
 - [`PRIVACY.md`](PRIVACY.md): what ApplyWise reads, keeps, and sends, in plain language.
 - [`SECURITY.md`](SECURITY.md): how to report a security problem privately.
 - [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md): the security and privacy review, with accepted risks and backend deployment notes.
+- Version 1.0.0 on the Chrome Web Store is local-only: no AI features, and nothing is sent anywhere.
 
 ## Contributing
 
