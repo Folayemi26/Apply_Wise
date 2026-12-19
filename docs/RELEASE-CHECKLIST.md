@@ -15,16 +15,19 @@ is in [`docs/STORE-LISTING.md`](STORE-LISTING.md).
       email. Users who choose "Contact the developer" in the listing reach
       this address, and `PRIVACY.md` and `SECURITY.md` point people there.
 
-## 2. Publish the privacy policy (you, with Claude)
+## 2. Check the privacy policy link
 
-- [ ] Create the public `applywise-privacy` repository and add the policy
-      (the same text as `PRIVACY.md`) as its page.
-- [ ] In that repository's **Settings → Pages**, publish from the `main`
-      branch.
-- [ ] Open the Pages address (for example
-      `https://<your GitHub username>.github.io/applywise-privacy/`) and
-      check that the policy shows, with the same "Last updated" date as
-      `PRIVACY.md`.
+The policy is `PRIVACY.md` in this repository, which is public, so GitHub
+serves it at:
+
+```
+https://github.com/Folayemi26/Apply_Wise/blob/main/PRIVACY.md
+```
+
+- [x] Make the `Apply_Wise` repository public (done December 19, 2026).
+- [ ] Open the link in a private browser window, signed out of GitHub, and
+      check that the policy shows with the same "Last updated" date as
+      `PRIVACY.md` on `main`.
 
 ## 3. Build the package
 
@@ -66,8 +69,8 @@ contact address if it needs changes.
 
 1. Raise `version` in `package.json` (the manifest reads it from there).
 2. Update `PRIVACY.md` and its "Last updated" date if what ApplyWise reads,
-   keeps, or sends has changed, and publish it to the `applywise-privacy`
-   page before submitting.
+   keeps, or sends has changed, and merge it into `main` before submitting:
+   the privacy policy link always shows `main`'s version.
 3. If the screens changed, run `npm run store:assets` and replace the images.
 4. Run `npm run package` and upload the new zip on the item's **Package**
    tab.
