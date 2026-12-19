@@ -36,6 +36,21 @@ export function releaseProblems({ manifest, version, files }) {
     if (!/script-src 'self'(;|$)/.test(csp)) problems.push("script-src must be 'self' only")
   }
 
+  // The service worker must load the background script. A build once loaded the content script
+  // there instead (both were named index.ts), and it crashed on start because workers have no window.
+  const worker = manifest.background?.service_worker
+  const workerFile = files.find((file) => file.path === worker)
+  if (!worker) problems.push('manifest has no background service worker')
+  else if (!workerFile?.text) problems.push(`service worker ${worker} is missing from the build`)
+  else {
+    const loaded = [workerFile, ...[...workerFile.text.matchAll(/import\s*['"]\.\/([^'"]+)['"]/g)].map((match) =>
+      files.find((file) => file.path === match[1]),
+    )]
+    if (loaded.some((file) => file?.text?.includes('__applywiseContentLoaded'))) {
+      problems.push(`service worker ${worker} loads the content script instead of the background script`)
+    }
+  }
+
   for (const icon of Object.values(manifest.icons ?? {})) {
     if (!paths.has(icon)) problems.push(`icon ${icon} is missing from the build`)
   }

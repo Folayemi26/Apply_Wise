@@ -38,7 +38,8 @@ export default defineManifest(({ mode, command }) => ({
     default_path: 'src/app/sidepanel/index.html',
   },
   background: {
-    service_worker: 'src/app/background/index.ts',
+    // Not index.ts: the content script is index.ts too, and CRXJS then loaded the wrong one here.
+    service_worker: 'src/app/background/service-worker.ts',
     type: 'module',
   },
   // activeTab grants temporary access to the current tab only after the user
