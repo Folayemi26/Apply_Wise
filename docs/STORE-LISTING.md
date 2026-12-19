@@ -12,9 +12,9 @@ turns AI on, the privacy answers must change before it is submitted.
 
 Upload `release/applywise-1.0.0.zip`, made by `npm run package`. The
 script builds without a backend and refuses to zip a build that asks for
-site access at install, can connect anywhere but itself, or contains a
-backend address, source maps, or `.env` files
-(`scripts/release-checks.mjs`).
+site access at install, can connect anywhere but itself, contains a backend
+address, source maps, or `.env` files, or has a service worker that is
+missing or loads the content script (`scripts/release-checks.mjs`).
 
 ## Store listing tab
 
@@ -35,7 +35,7 @@ ApplyWise reads the job posting you're looking at and tells you what it actually
 
 Open a posting, click the ApplyWise icon, and the side panel shows:
 
-• Job brief: title, company, location, pay, and deadline, each linked to the text it came from. Anything the posting doesn't say is marked "Not stated", never guessed.
+• Job brief: title, company, location, pay, deadline, and the key qualifications (even when the posting has no "Requirements" heading), each linked to the text it came from. Anything the posting doesn't say is marked "Not stated", never guessed.
 • Eligibility and sponsorship: what the posting says about work authorization, visa sponsorship, CPT, OPT, citizenship, and clearance. Fill in an optional profile and ApplyWise compares it with each stated requirement: degree, graduation date, GPA, experience, and skills.
 • Resume: upload your resume versions (PDF or DOCX). ApplyWise shows which of the posting's skills each version covers and which version fits best, with suggestions that stick to what your resume already says.
 • Checklist: the documents and questions the application asks for, such as resume, cover letter, transcript, written answers with word limits, and links. Tick them off as you prepare.
