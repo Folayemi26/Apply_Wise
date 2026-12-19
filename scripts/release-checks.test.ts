@@ -8,6 +8,7 @@ const goodManifest = () => ({
   icons: { 16: 'icons/icon-16.png', 128: 'icons/icon-128.png' },
   permissions: ['storage', 'sidePanel', 'activeTab', 'scripting'],
   optional_host_permissions: ['https://*.greenhouse.io/*'],
+  background: { service_worker: 'service-worker-loader.js', type: 'module' },
   content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self'" },
 })
 const goodFiles = () => [
@@ -15,6 +16,9 @@ const goodFiles = () => [
   { path: 'icons/icon-16.png' },
   { path: 'icons/icon-128.png' },
   { path: 'assets/index.js', text: 'console.log("hi")' },
+  { path: 'service-worker-loader.js', text: "import './assets/service-worker.ts-B1.js';" },
+  { path: 'assets/service-worker.ts-B1.js', text: 'chrome.runtime.onInstalled.addListener(() => {})' },
+  { path: 'assets/content.ts-C1.js', text: 'if (!window.__applywiseContentLoaded) { window.__applywiseContentLoaded = true }' },
 ]
 const check = (manifest: object = goodManifest(), files = goodFiles(), version = '1.0.0') =>
   releaseProblems({ manifest, version, files })
@@ -59,5 +63,20 @@ describe('releaseProblems', () => {
   it('rejects source maps and environment files', () => {
     const files = [...goodFiles(), { path: 'assets/index.js.map', text: '{}' }, { path: '.env', text: 'X=1' }]
     expect(check(undefined, files)).toEqual(['source map in the build: assets/index.js.map', 'environment file in the build: .env'])
+  })
+
+  it('rejects a service worker that loads the content script', () => {
+    const files = goodFiles().map((file) =>
+      file.path === 'service-worker-loader.js' ? { ...file, text: "import './assets/content.ts-C1.js';" } : file,
+    )
+    expect(check(undefined, files)).toEqual([
+      'service worker service-worker-loader.js loads the content script instead of the background script',
+    ])
+  })
+
+  it('rejects a missing service worker', () => {
+    expect(check({ ...goodManifest(), background: undefined })).toEqual(['manifest has no background service worker'])
+    const files = goodFiles().filter((file) => file.path !== 'service-worker-loader.js')
+    expect(check(undefined, files)).toEqual(['service worker service-worker-loader.js is missing from the build'])
   })
 })

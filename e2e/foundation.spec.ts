@@ -9,6 +9,14 @@ test('loads the MV3 extension with minimal permissions', async ({ serviceWorker 
   expect(manifest.optional_host_permissions).toContain('https://*.greenhouse.io/*')
 })
 
+test('runs the background script in the service worker', async ({ serviceWorker }) => {
+  // The worker answers evaluate() even when its script crashed while loading (as it did when the
+  // build loaded the content script here by mistake), so check that the background code itself
+  // ran: it registers an onInstalled listener.
+  const listening = await serviceWorker.evaluate(() => chrome.runtime.onInstalled.hasListeners())
+  expect(listening).toBe(true)
+})
+
 test('asks for consent before anything else, then shows the five sections', async ({ openExtensionPage }) => {
   const panel = await openExtensionPage('sidepanel')
   await expect(panel.getByRole('heading', { name: 'Before you start' })).toBeVisible()

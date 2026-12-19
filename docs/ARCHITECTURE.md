@@ -665,11 +665,17 @@ Status: ✅ implemented (Milestone 7).
   rejects a build whose manifest version differs from `package.json`, that
   asks for site access at install, has extra permissions, a `key`, or a
   setting that lets websites message it, whose CSP allows a backend or outside scripts,
-  or that contains source maps, environment files, or a backend address. The
+  whose service worker loads the content script instead of the background
+  script, or that contains source maps, environment files, or a backend address. The
   zip (release/applywise-<version>.zip) uses fixed file dates, so packaging
   the same code in the same folder again gives a byte-identical zip. (The
   bundler's chunk file names depend on the folder, so a checkout elsewhere
   gives the same code under different names.)
+- **Service worker entry.** The background script is
+  `src/app/background/service-worker.ts`, not `index.ts`. With both it and the
+  content script named `index.ts`, CRXJS pointed the service worker at the
+  content script, which crashed on start because a worker has no `window`. An
+  e2e test (`e2e/foundation.spec.ts`) checks that the background code runs.
 - **Store images.** `npm run store:assets` builds the extension like the
   store version but with site access (in its own build folder, never uploaded), then
   `store/capture.spec.ts` drives it over the fixture pages and composes the
