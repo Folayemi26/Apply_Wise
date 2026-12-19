@@ -36,8 +36,9 @@ https://github.com/Folayemi26/Apply_Wise/blob/main/PRIVACY.md
       and writes `release/applywise-1.0.0.zip`. If it stops with a list of
       problems, fix them first; never upload a zip made another way.
 - [ ] Optional: load the `dist` folder with **Load unpacked** in
-      `chrome://extensions`, scan a job posting, and check that Settings
-      has no AI option.
+      `chrome://extensions`, check that the ApplyWise card shows no
+      **Errors** button, scan a job posting, and check that Settings has no
+      AI option.
 
 ## 4. Fill in the listing (you)
 

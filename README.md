@@ -10,7 +10,7 @@ ApplyWise is a Chrome extension for international students and early-career appl
 
 Click the ApplyWise icon on a job posting, and the side panel shows five tabs:
 
-- **Overview:** the title, company, location, pay, deadline, and core qualifications.
+- **Overview:** the title, company, location, pay, deadline, and core qualifications, found even when the posting has no "Requirements" heading.
 - **Eligibility:** what the posting says about sponsorship, CPT, OPT, citizenship, and clearance, and how your optional profile compares with each stated requirement.
 - **Resume:** your resume versions (PDF or DOCX), which of the posting's skills each one shows, which version fits best, and suggestions that stick to what you've already written.
 - **Checklist:** the documents and questions the application asks for, to tick off as you prepare.
@@ -30,7 +30,7 @@ Version 1.0.0, the Chrome Web Store version, works entirely in your browser: no 
 
 ## Status
 
-Version 1.0.0 is complete and ready to submit to the Chrome Web Store ([`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md)). The code also includes optional AI job analysis and resume feedback through a Supabase backend; they are off in the store version and have been tested only against a fake backend. The milestones and design are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Version 1.0.0 is complete and ready to submit to the Chrome Web Store ([`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md)). The code also includes optional AI job analysis and resume feedback through a Supabase backend; they are off in the store version and have been tested only against a fake backend. Work now continues on extraction accuracy (milestone 8). The milestones and design are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Try it locally
 
@@ -43,14 +43,14 @@ npm install
 npm run build
 ```
 
-`npm run build` writes the extension to `dist/`. Then:
+`npm run build` writes the extension to `dist/`. Chrome can't load the repository folder itself, or GitHub's **Download ZIP**, because they hold source code with no `manifest.json`; it has to be the built `dist` folder. Then:
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `dist` folder.
 3. Pin ApplyWise from the toolbar's puzzle-piece menu.
 4. Open a job posting, click the ApplyWise icon, and accept the privacy notice.
 
-After pulling new code, run `npm run build` again and click the reload icon on the ApplyWise card. Without a backend configured (see [`.env.example`](.env.example)), the AI features are hidden and everything else works offline.
+The ApplyWise card should show no **Errors** button. After pulling new code, run `npm run build` again and click the reload icon on the card. Without a backend configured (see [`.env.example`](.env.example)), the AI features are hidden and everything else works offline.
 
 ## Development
 

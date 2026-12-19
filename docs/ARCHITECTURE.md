@@ -8,7 +8,8 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: all 7 milestones complete. Version 1.0.0 is ready for the
+**Current state: milestones 1 to 7 are complete, and milestone 8 (extraction
+accuracy) is in progress. Version 1.0.0 is ready for the
 Chrome Web Store as a local-only build (see [Release build](#release-build)),
 with automated checks on GitHub, accessibility (WCAG 2.2 AA, see
 [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)), and a security and privacy review
