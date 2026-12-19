@@ -45,11 +45,27 @@ test('keyword coverage quotes both sides, and skills reach the profile only when
   const card = panel.getByTestId('keyword-coverage')
 
   // The newest version is compared by default.
-  await expect(card.getByLabel('Resume version')).toHaveValue(/.+/)
+  const match = panel.getByTestId('resume-match')
+  await expect(match.getByLabel('Resume version')).toHaveValue(/.+/)
   await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 2 of 5 detected · Preferred: 0 of 3 detected')
+  // (2 × 2 + 0) ÷ (2 × 5 + 3) = 31%.
+  await expect(match.getByRole('img', { name: '31% skill match' })).toBeVisible()
+  await expect(match.getByTestId('match-band')).toHaveText('Needs work')
 
-  await card.getByLabel('Resume version').selectOption({ label: 'resume-text' })
+  await match.getByLabel('Resume version').selectOption({ label: 'resume-text' })
   await expect(card.getByTestId('coverage-summary')).toHaveText('Required: 4 of 5 detected · Preferred: 0 of 3 detected')
+  // (2 × 4 + 0) ÷ (2 × 5 + 3) = 62%, with the counts behind it and how it's worked out.
+  await expect(match.getByRole('img', { name: '62% skill match' })).toBeVisible()
+  await expect(match.getByTestId('match-band')).toHaveText('Good foundation')
+  await expect(match.getByTestId('match-tiles')).toContainText('Required skills4 / 5')
+  await expect(match.getByTestId('match-tiles')).toContainText('Preferred skills0 / 3')
+  await expect(match.getByTestId('match-profile-fit')).toHaveText('Add profile')
+  await match.getByRole('button', { name: 'How this is worked out' }).click()
+  await expect(match.getByTestId('match-how')).toContainText('(2 × 4 + 0) ÷ (2 × 5 + 3) = 62%.')
+  await expect(match.getByTestId('match-how')).toContainText("It isn't an ATS score and doesn't predict your chances of being hired.")
+  // Found and missing skills are grouped as chips.
+  await expect(card.getByTestId('skills-found').getByRole('listitem')).toHaveCount(4)
+  await expect(card.getByTestId('skills-missing').getByRole('listitem')).toHaveCount(4)
   await expect(card.getByTestId('coverage-Python').getByTestId('coverage-status')).toHaveText('Skill detected')
   await expect(card.getByTestId('coverage-C++').getByTestId('coverage-status')).toHaveText('Skill not detected')
   await expect(card.getByTestId('coverage-Docker').getByTestId('coverage-status')).toHaveText('Skill not detected')
@@ -88,7 +104,7 @@ test('keyword coverage quotes both sides, and skills reach the profile only when
   // After a reload, the profile keeps the skills and only React is still on offer.
   await panel.reload()
   await openResumeTab(panel)
-  await panel.getByTestId('keyword-coverage').getByLabel('Resume version').selectOption({ label: 'resume-text' })
+  await panel.getByTestId('resume-match').getByLabel('Resume version').selectOption({ label: 'resume-text' })
   await panel.getByRole('button', { name: 'Add these skills to my profile' }).click()
   await expect(panel.getByTestId('add-skills').getByRole('checkbox')).toHaveCount(1)
   await expect(panel.getByTestId('add-skills').getByRole('checkbox', { name: 'React', exact: true })).toBeChecked()

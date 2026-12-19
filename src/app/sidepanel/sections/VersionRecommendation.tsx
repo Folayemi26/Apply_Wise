@@ -13,7 +13,7 @@ const DISCLAIMER =
 
 /**
  * A default resume version for the scanned posting, chosen from skill coverage alone, and why.
- * It never changes the version picked in Keyword coverage; only "Compare this version" does.
+ * Shown with two or more versions. It never changes the version picked in the match card; only "Compare this version" does.
  */
 export function VersionRecommendation({ resumes, onCompare }: { resumes: ResumeSummary[]; onCompare: (id: string) => void }) {
   const job = useAppStore((s) => s.current.extraction)

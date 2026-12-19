@@ -9,6 +9,7 @@ import { MAX_RESUME_BYTES, MAX_RESUMES, type ResumeSection as Section, type Resu
 import { useResumes } from '@/hooks/use-resumes'
 import { detectedKinds } from '@/resume/sections'
 import { KeywordCoverage } from './KeywordCoverage'
+import { ResumeMatch } from './ResumeMatch'
 import { ResumeSuggestions } from './ResumeSuggestions'
 import { VersionRecommendation } from './VersionRecommendation'
 
@@ -20,53 +21,21 @@ function formatDate(timestamp: number) {
   return new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** Resume versions stored in this browser, and exactly what ApplyWise read from each. */
+/**
+ * The Resume tab: how the chosen version matches the scanned posting (rating, skills, and numbered
+ * suggestions) first, then the versions stored in this browser and exactly what ApplyWise read from each.
+ */
 export function ResumeSection() {
   const { resumes, loading, reading, error, clearError, upload, rename, remove } = useResumes()
   const inputRef = useRef<HTMLInputElement>(null)
-  const coverageRef = useRef<HTMLDivElement>(null)
-  // Shared by the recommendation, coverage, and suggestions cards, so "Compare this version" opens it below.
+  const matchRef = useRef<HTMLDivElement>(null)
+  // Picked in the match card and shared by every card below it; "Compare this version" sets it too.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const full = resumes.length >= MAX_RESUMES
+  const hasResumes = resumes.length > 0
 
   return (
     <>
-      <SectionHeader
-        eyebrow="Resume"
-        title="Your resume versions"
-        action={!loading && <Badge variant="violet">{`${resumes.length} of ${MAX_RESUMES}`}</Badge>}
-      />
-
-      <div className="border-highlight-border space-y-3 rounded-2xl border-2 border-dashed px-4 py-5 text-center">
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          className="sr-only"
-          tabIndex={-1}
-          aria-label="Resume file"
-          data-testid="resume-file-input"
-          onChange={async (event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) await upload(file)
-          }}
-        />
-        <Button onClick={() => inputRef.current?.click()} disabled={reading !== null || full}>
-          <FileUp /> Upload resume
-        </Button>
-        <p className="text-muted-foreground text-[12.5px] leading-snug">
-          {full
-            ? `You have ${MAX_RESUMES} versions. Delete one to add another.`
-            : `PDF or DOCX, up to ${MAX_RESUME_BYTES / 1024 / 1024} MB. Scanned or image-only PDFs can't be read.`}
-        </p>
-        {reading && (
-          <p role="status" className="text-[13px] font-medium">
-            Reading {reading}…
-          </p>
-        )}
-      </div>
-
       {error && (
         <div role="alert" className="bg-destructive-soft text-destructive flex items-start gap-2 rounded-xl px-3.5 py-3 text-[13px] leading-snug">
           <span className="min-w-0 flex-1">{error}</span>
@@ -76,40 +45,87 @@ export function ResumeSection() {
         </div>
       )}
 
-      <p className="text-muted-foreground flex items-center gap-1.5 text-[12.5px]">
-        <Lock className="size-3.5 shrink-0" aria-hidden /> Your files and their text are stored only in this browser. Nothing is sent anywhere.
-      </p>
-
-      {!loading && resumes.length === 0 && (
-        <p className="text-muted-foreground text-center text-[13px]" data-testid="resume-empty">
-          No resumes yet. Upload one to see what ApplyWise reads from it.
-        </p>
-      )}
-
-      {resumes.length > 0 && (
+      {hasResumes && (
         <>
-          <VersionRecommendation
-            resumes={resumes}
-            onCompare={(id) => {
-              setSelectedId(id)
-              coverageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-          />
-          <div ref={coverageRef} className="scroll-mt-3">
-            <KeywordCoverage resumes={resumes} selectedId={selectedId} onSelect={setSelectedId} />
+          <SectionHeader eyebrow="Resume" title="Your resume match" />
+          <div ref={matchRef} className="scroll-mt-3">
+            <ResumeMatch resumes={resumes} selectedId={selectedId} onSelect={setSelectedId} />
           </div>
+          <KeywordCoverage resumes={resumes} selectedId={selectedId} />
           <ResumeSuggestions resumes={resumes} selectedId={selectedId} />
+          {resumes.length > 1 && (
+            <VersionRecommendation
+              resumes={resumes}
+              onCompare={(id) => {
+                setSelectedId(id)
+                matchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            />
+          )}
         </>
       )}
 
-      <ul className="space-y-3" aria-label="Resume versions">
-        {resumes.map((resume) => (
-          <li key={resume.id}>
-            <ResumeCard resume={resume} onRename={(name) => rename(resume.id, name)} onDelete={() => remove(resume.id)} />
-          </li>
-        ))}
-      </ul>
+      <div className={hasResumes ? 'space-y-4 pt-4' : 'space-y-4'}>
+        <SectionHeader
+          eyebrow={hasResumes ? 'Your files' : 'Resume'}
+          title="Your resume versions"
+          action={!loading && <Badge variant="violet">{`${resumes.length} of ${MAX_RESUMES}`}</Badge>}
+        />
 
+        <div
+          className={
+            hasResumes
+              ? 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed px-4 py-3'
+              : 'border-highlight-border space-y-3 rounded-2xl border-2 border-dashed px-4 py-5 text-center'
+          }
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Resume file"
+            data-testid="resume-file-input"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) await upload(file)
+            }}
+          />
+          <Button variant={hasResumes ? 'soft' : 'default'} size={hasResumes ? 'sm' : 'default'} onClick={() => inputRef.current?.click()} disabled={reading !== null || full}>
+            <FileUp /> {hasResumes ? 'Upload another version' : 'Upload resume'}
+          </Button>
+          <p className={hasResumes ? 'text-muted-foreground min-w-0 flex-1 text-[12px] leading-snug' : 'text-muted-foreground text-[12.5px] leading-snug'}>
+            {full
+              ? `You have ${MAX_RESUMES} versions. Delete one to add another.`
+              : `PDF or DOCX, up to ${MAX_RESUME_BYTES / 1024 / 1024} MB. Scanned or image-only PDFs can't be read.`}
+          </p>
+          {reading && (
+            <p role="status" className="basis-full text-[13px] font-medium">
+              Reading {reading}…
+            </p>
+          )}
+        </div>
+
+        <p className="text-muted-foreground flex items-center gap-1.5 text-[12.5px]">
+          <Lock className="size-3.5 shrink-0" aria-hidden /> Your files and their text are stored only in this browser. Nothing is sent anywhere.
+        </p>
+
+        {!loading && !hasResumes && (
+          <p className="text-muted-foreground text-center text-[13px]" data-testid="resume-empty">
+            No resumes yet. Upload one to see how it matches the postings you scan.
+          </p>
+        )}
+
+        <ul className="space-y-3" aria-label="Resume versions">
+          {resumes.map((resume) => (
+            <li key={resume.id}>
+              <ResumeCard resume={resume} onRename={(name) => rename(resume.id, name)} onDelete={() => remove(resume.id)} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </>
   )
 }

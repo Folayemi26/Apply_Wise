@@ -55,7 +55,7 @@ export interface Recommendation {
   tiedWith: string[]
   /** Skills detected only in the pick, with posting and resume excerpts. */
   distinguishing: DetectedSkill[]
-  /** Posting requirements that name no recognized skill: listed for review in Keyword coverage, not counted. */
+  /** Posting requirements that name no recognized skill: listed for review under Not counted, not counted. */
   unrecognizedCount: number
 }
 
@@ -129,8 +129,8 @@ export function recommendResume(
       ? []
       : [
           unrecognizedCount === 1
-            ? "1 requirement wasn't recognized as a skill and isn't counted; review it in Keyword coverage."
-            : `${unrecognizedCount} requirements weren't recognized as skills and aren't counted; review them in Keyword coverage.`,
+            ? "1 requirement wasn't recognized as a skill and isn't counted; review it under Not counted in the skills card."
+            : `${unrecognizedCount} requirements weren't recognized as skills and aren't counted; review them under Not counted in the skills card.`,
         ]
   const all = resumes.map((resume) => rowFor(resume, assessCoverage(job, resume)))
   const ranked = all.filter((row) => row.ranked).sort(compare)

@@ -177,7 +177,7 @@ test('AI resume feedback: opt-in, previewed payload only, verified quotes, guard
   await expect(results).not.toContainText('Managed a weekend')
 
   // Switching version clears the results, and switching back doesn't bring them back.
-  const select = panel.getByTestId('keyword-coverage').getByLabel('Resume version')
+  const select = panel.getByTestId('resume-match').getByLabel('Resume version')
   await select.selectOption({ label: 'resume-text' })
   await expect(results).toHaveCount(0)
   await select.selectOption({ label: 'resume-data' })

@@ -34,11 +34,12 @@ test('requirements without a recognized skill are flagged for review, and unknow
   await panel.getByTestId('resume-file-input').setInputFiles(fixture('resume-text.pdf'))
   await expect(panel.getByTestId('resume-name')).toHaveText(['resume-text'])
 
-  // The requirement isn't dropped: it's counted out loud in the recommendation...
-  await expect(panel.getByTestId('recommendation-reasons').getByRole('listitem').last()).toHaveText(
-    "1 requirement wasn't recognized as a skill and isn't counted; review it in Keyword coverage.",
+  // The requirement isn't dropped: it's counted out loud in the match card...
+  await expect(panel.getByTestId('match-uncounted')).toHaveText(
+    "1 requirement wasn't recognized as a skill and isn't counted; review it under Not counted in the skills card.",
   )
-  // ...and quoted in Keyword coverage for the applicant to check.
+  // ...and quoted under Not counted for the applicant to check.
+  await panel.getByTestId('keyword-coverage').getByRole('button', { name: /^Not counted/ }).click()
   const review = panel.getByTestId('keyword-coverage').getByTestId('requirements-to-review')
   await expect(review).toContainText("ApplyWise doesn't recognize a skill in these, so they aren't counted.")
   await expect(review.getByRole('listitem')).toHaveCount(1)
