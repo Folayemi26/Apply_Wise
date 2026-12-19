@@ -96,9 +96,15 @@ scripts.
   purposes unrelated to the single purpose; not used or transferred to
   determine creditworthiness or for lending.
 
-**Privacy policy URL:** the GitHub Pages address of the `applywise-privacy`
-repository, for example `https://<your GitHub username>.github.io/applywise-privacy/`.
-It must show the same text as `PRIVACY.md`.
+**Privacy policy URL:**
+
+```
+https://github.com/Folayemi26/Apply_Wise/blob/main/PRIVACY.md
+```
+
+This is `PRIVACY.md` on the `main` branch of the public `Apply_Wise`
+repository, so it always shows the latest merged version. The repository
+must stay public, or the link stops working for reviewers and users.
 
 ## Distribution tab
 
