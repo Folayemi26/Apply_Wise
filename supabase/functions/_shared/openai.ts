@@ -39,6 +39,9 @@ export function buildResponsesRequest(input: AnalyzeJobRequest, model: string) {
     model,
     instructions: SYSTEM_PROMPT,
     input: buildUserPrompt(input),
+    // Asks OpenAI not to keep the response for later retrieval. It doesn't change the provider's own
+    // data-retention policy, which still applies.
+    store: false,
     text: {
       format: { type: 'json_schema', name: 'job_analysis', strict: true, schema: aiJobAnalysisJsonSchema() },
     },

@@ -1,6 +1,7 @@
 import { Check, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { HighlightCard } from '@/components/ui/card'
+import { openPrivacyPolicy } from '@/services/tabs'
 import { useAppStore } from '@/state/use-app-store'
 
 const POINTS = [
@@ -39,6 +40,13 @@ export function ConsentGate({ compact = false }: { compact?: boolean }) {
       <Button size="lg" className="w-full" onClick={accept}>
         I understand, continue
       </Button>
+      <p className="text-muted-foreground text-center text-[12px]">
+        Details in the{' '}
+        <button type="button" className="text-violet font-medium underline underline-offset-2" onClick={openPrivacyPolicy}>
+          privacy policy
+        </button>
+        .
+      </p>
     </HighlightCard>
   )
 }

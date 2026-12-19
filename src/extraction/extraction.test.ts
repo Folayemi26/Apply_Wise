@@ -14,6 +14,24 @@ function extract(name: FixtureName) {
 
 const pageText = () => document.documentElement.textContent!.replace(/\s+/g, ' ')
 
+describe('page addresses', () => {
+  it("ignores a canonical link that isn't a web address", () => {
+    const { href } = loadFixture('greenhouse-intern')
+    for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'chrome://settings']) {
+      document.querySelector('link[rel="canonical"]')?.remove()
+      document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="${bad}">`)
+      const snapshot = PageSnapshotSchema.parse(capturePage(document, href, true))
+      expect(snapshot.canonicalUrl).toBe(href)
+    }
+  })
+
+  it('rejects saved or scanned job data whose address is not http or https', () => {
+    const { job } = extract('greenhouse-intern')
+    expect(JobExtractionSchema.safeParse({ ...job, canonicalUrl: 'javascript:alert(1)' }).success).toBe(false)
+    expect(JobExtractionSchema.safeParse({ ...job, url: 'file:///tmp/job.html' }).success).toBe(false)
+  })
+})
+
 describe('Greenhouse adapter', () => {
   let job: ReturnType<typeof extract>['job']
   beforeEach(() => {

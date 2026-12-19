@@ -6,11 +6,11 @@
 //   supabase functions deploy resume-feedback
 //
 // Optional: OPENAI_MODEL, FEEDBACK_RATE_LIMIT (requests per client per 10 minutes, default 10).
+import { limitFromEnv } from '../_shared/http.ts'
 import { RateLimiter } from '../_shared/rate-limit.ts'
 import { handleResumeFeedback } from '../_shared/resume-feedback-handler.ts'
 
-const limit = Number(Deno.env.get('FEEDBACK_RATE_LIMIT') ?? '10')
-const limiter = new RateLimiter(Number.isFinite(limit) && limit > 0 ? limit : 10, 10 * 60 * 1000)
+const limiter = new RateLimiter(limitFromEnv(Deno.env.get('FEEDBACK_RATE_LIMIT'), 10), 10 * 60 * 1000)
 
 Deno.serve((req) =>
   handleResumeFeedback(req, {

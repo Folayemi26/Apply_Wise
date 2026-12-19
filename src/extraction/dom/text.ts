@@ -37,16 +37,17 @@ export function firstMatch(root: ParentNode, selectors: string[]): Element | nul
   return null
 }
 
-/** Decodes HTML entities and returns a detached element holding the markup. */
-export function htmlToFragment(doc: Document, html: string): HTMLElement {
+/**
+ * Parses markup from the page's structured data into an inert document: its
+ * scripts never run and its images, styles and frames never load, so reading
+ * a description can't trigger requests or code. Returns the document's body.
+ */
+export function htmlToFragment(html: string): HTMLElement {
+  const parser = new DOMParser()
   let markup = html
   // Some sites HTML-escape the description inside JSON-LD.
   if (!/<[a-z][\s\S]*>/i.test(markup) && /&lt;[a-z]/i.test(markup)) {
-    const decoder = doc.createElement('textarea')
-    decoder.innerHTML = markup
-    markup = decoder.value
+    markup = parser.parseFromString(markup, 'text/html').body.textContent ?? ''
   }
-  const container = doc.createElement('div')
-  container.innerHTML = new DOMParser().parseFromString(markup, 'text/html').body.innerHTML
-  return container
+  return parser.parseFromString(markup, 'text/html').body
 }

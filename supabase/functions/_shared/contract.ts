@@ -5,16 +5,21 @@ import { z } from 'zod'
 
 export const MAX_BLOCKS = 400
 export const MAX_BLOCK_CHARS = 2_000
+/** Largest request body `analyze-job` accepts: a full-size posting in plain text fits with room to spare. */
+export const MAX_ANALYZE_BODY_BYTES = 1_000_000
 
-/** Only public posting text is sent: no profile, resume, or form answers. */
-export const AnalyzeJobRequestSchema = z.object({
-  job: z.object({
+/**
+ * Only public posting text is sent: no profile, resume, or form answers. Strict objects reject any
+ * extra field, so nothing else can ride along.
+ */
+export const AnalyzeJobRequestSchema = z.strictObject({
+  job: z.strictObject({
     title: z.string().max(300).nullable(),
     company: z.string().max(200).nullable(),
     location: z.string().max(300).nullable(),
   }),
   blocks: z
-    .array(z.object({ text: z.string().max(MAX_BLOCK_CHARS), section: z.string().max(200).nullable() }))
+    .array(z.strictObject({ text: z.string().max(MAX_BLOCK_CHARS), section: z.string().max(200).nullable() }))
     .max(MAX_BLOCKS),
   /** Visible application question labels (already filtered for sensitive fields). */
   formQuestions: z.array(z.string().max(500)).max(80),

@@ -127,6 +127,18 @@ for (const theme of ['light', 'dark'] as const) {
     // Settings, including the delete confirmation.
     await panel.getByRole('button', { name: 'More options' }).click()
     await panel.getByRole('menuitem', { name: 'Settings' }).click()
+    await expectAccessible(panel, 'settings')
+
+    // The privacy policy, opened from Settings in a new tab, in the same theme.
+    const [privacy] = await Promise.all([
+      context.waitForEvent('page'),
+      panel.getByRole('button', { name: 'Privacy policy' }).click(),
+    ])
+    await expect(privacy.getByRole('heading', { level: 1, name: 'ApplyWise privacy policy' })).toBeVisible()
+    await expect(privacy.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark)/)
+    await expectAccessible(privacy, 'privacy policy')
+    await privacy.close()
+
     await panel.getByRole('button', { name: 'Delete all local data' }).click()
     await expectAccessible(panel, 'settings: confirm delete')
 
