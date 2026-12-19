@@ -147,7 +147,8 @@ Step by step, with the code that owns each step:
 5. **Validate and extract (back in the extension page).** `captureTab`
    validates the snapshot with `PageSnapshotSchema.parse` (Zod; page data is
    untrusted), checks `looksLikeJobPosting`, and calls `buildJobExtraction`
-   (`src/extraction/analyze.ts`). That runs the deterministic field extractors
+   (`src/extraction/analyze.ts`). That decides each block's section with
+   `readSections` (see [Finding requirements](#finding-requirements)), runs the deterministic field extractors
    in `src/extraction/fields.ts` and `src/extraction/skills.ts`, and computes a
    `contentHash` (`hashString` in `src/lib/hash.ts`) over the text blocks.
 6. **Finish.** `finishScan` stores the `JobExtraction`, or a failure with
@@ -168,6 +169,52 @@ Step by step, with the code that owns each step:
    messages (the content script polls `location.href` every second for
    single-page apps) and `chrome.tabs.onUpdated`, and calls `markStale` so the
    UI can offer a rescan.
+
+## Finding requirements
+
+Postings label requirements in many ways, or not at all. `readSections`
+(`src/extraction/requirements.ts`) decides each text block's section in this order:
+
+1. **Headings that name a section** keep it (`classifySection` in
+   `src/extraction/sections.ts`): "Requirements", "Qualifications", "About you",
+   "What you bring", "Your background", "Required", "Education", and so on.
+   "What's in it for you" is benefits, "Ideally" is preferred, and "You will
+   need" is a requirement while "You will build" is a duty. A heading equal to
+   the job title is ignored, so a title like "Customer Experience Specialist"
+   never makes the text below it read as experience.
+2. **Lines that act as headings** count as headings: a short line with no
+   sentence ending right before a list ("For you"), a label ending in a colon
+   (often bold, with line-break bullets after it), and an inline label that
+   opens a paragraph ("Requirements: Python and SQL."). A line before a list
+   covers just that list.
+3. **Headings that don't say** are read from the wording of their items.
+   `readItem` reads each item as a requirement ("2+ years of experience…",
+   "Bachelor's degree…", "Comfortable with…"), a bare skill ("React and
+   TypeScript"), a duty ("Build…", "You will…"), a benefit (insurance, PTO), or
+   neutral. Under "For you", "You", or "About you" a list is the candidate's
+   unless duties or perks outnumber the requirement items. Under any other
+   heading, or none, a list counts as requirements only when at least half its
+   items are worded as requirements and 60% are requirements or skills; a list
+   of tools alone ("Tech stack") doesn't count. Lists of duties or perks are
+   read as responsibilities or benefits. Only the list is read this way; the
+   paragraphs around it keep their heading's section.
+4. **Sentences that state a requirement** in other paragraphs
+   (`statesRequirement`: "Candidates must have…", "You'll need at least 3
+   years…", "The ideal candidate has…", "Experience with Python is a plus.")
+   become requirements one by one. Equal-opportunity text, "no experience
+   required", application logistics, and duties are skipped, and work
+   authorization is left to the sponsorship and eligibility checks so it isn't
+   listed twice.
+
+Every requirement keeps its verbatim quote. The evidence location says how it
+was found, for example *Section "Requirements"* for a named heading, *Section
+"For you" (read as requirements from its wording)*, *Section "About the role"
+(requirement wording)* for a sentence, or *Page content (no requirements
+heading; read from its wording)* (`requirementLocation`). "Preferred", "a plus", "nice to have", and "Nice to have:"
+labels still make an item preferred. `src/extraction/baseline.test.ts` locks
+what the original fixture postings produce, so this reading only adds to
+postings that were read badly; `fixtures/pages/requirements` holds a posting
+for each style above.
 
 ## Optional AI path
 
@@ -694,3 +741,4 @@ Status: ✅ implemented (Milestone 7).
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | ✅ Done (store submission is the owner's step) |
+| 8 | Extraction accuracy | Requirements found without a "Requirements" heading (8.1) | 🚧 In progress (8.1 done) |

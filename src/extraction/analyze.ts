@@ -23,12 +23,9 @@ import {
   type Located,
   normalizeEmploymentType,
 } from './fields'
-import { classifySection, PREFERRED_MARKER, type SectionKind, splitSentences } from './sections'
+import { hasPreferredLabel, readSections, requirementLocation, requirementTexts } from './requirements'
+import { AUTHORIZATION_CUE, PREFERRED_MARKER, type SectionKind, splitSentences } from './sections'
 import { findSkills } from './skills'
-
-/** Work authorization, immigration, and citizenship language. */
-export const AUTHORIZATION_CUE =
-  /authori[sz]|sponsor|\bvisas?\b|citizen|permanent resident|green card|lawful(?:ly)? permanent|\bCPT\b|\bOPT\b|STEM OPT|H-?1B|work permit|right to work|eligible to work|legally (?:able|eligible|permitted)|clearance|export control|\bITAR\b|\bEAR\b|U\.?S\.? person|immigration|employment eligibility|\bF-?1\b|\bJ-?1\b|\bTN\b visa|\bEAD\b/i
 
 function evidenceFromCaptured(value: CapturedValue): Evidence {
   return { text: value.value, source: value.source, location: value.location }
@@ -61,17 +58,21 @@ export function buildJobExtraction(snapshot: PageSnapshot, at = snapshot.capture
   const { values, blocks } = snapshot
   const descriptionSource = snapshot.descriptionLocation.startsWith('Structured') ? 'structured_data' : 'job_description'
 
+  // Each block's section, from its heading or, where the heading doesn't say, its wording.
+  const read = readSections(blocks, values.title?.value).filter((item) => item.block.kind !== 'heading')
+
   // Locate every sentence with its section, so evidence can say where it was found.
   const located: (Located & { section: SectionKind })[] = []
-  for (const block of blocks) {
-    if (block.kind === 'heading') continue
-    const section = classifySection(block.section)
-    const location = block.section ? `Section "${block.section}"` : snapshot.descriptionLocation
-    for (const sentence of splitSentences(block.text)) {
-      const preferred = section === 'preferred' || ((section === 'required') && PREFERRED_MARKER.test(sentence))
+  for (const item of read) {
+    const { section } = item
+    const location = item.heading ? `Section "${item.heading}"` : snapshot.descriptionLocation
+    for (const sentence of splitSentences(item.block.text)) {
+      const stated = item.requirementSentences.includes(sentence)
+      const requirement = section === 'required' || stated
+      const preferred = section === 'preferred' || (requirement && (PREFERRED_MARKER.test(sentence) || hasPreferredLabel(sentence)))
       located.push({
-        evidence: { text: sentence, source: descriptionSource, location },
-        kind: preferred ? 'preferred' : section === 'required' ? 'required' : 'other',
+        evidence: { text: sentence, source: descriptionSource, location: stated ? requirementLocation(item, snapshot.descriptionLocation) : location },
+        kind: preferred ? 'preferred' : requirement ? 'required' : 'other',
         section,
       })
     }
@@ -80,23 +81,34 @@ export function buildJobExtraction(snapshot: PageSnapshot, at = snapshot.capture
   const title = capturedField(values.title, at)
   const titleEvidence = title.evidence[0]
 
-  // Qualifications: every item in a requirements or preferred section.
+  // Qualifications: every item in a requirements or preferred section, plus sentences elsewhere
+  // that state a requirement ("Candidates must have a bachelor's degree").
   const qualifications: Qualification[] = []
-  for (const block of blocks) {
-    if (block.kind === 'heading') continue
-    const section = classifySection(block.section)
-    if (section !== 'required' && section !== 'preferred') continue
-    const kind = section === 'preferred' || PREFERRED_MARKER.test(block.text) ? 'preferred' : 'required'
-    const categories = categorize(block.text)
+  const addQualification = (id: string, text: string, preferred: boolean, location: string) => {
+    const categories = categorize(text)
     // Logistics ("Applications are due...") aren't qualifications.
-    if (categories[0] === 'other' && /\b(?:apply|applications?|submit|deadline|due)\b/i.test(block.text)) continue
+    if (categories[0] === 'other' && /\b(?:apply|applications?|submit|deadline|due)\b/i.test(text)) return
     qualifications.push({
-      id: hashString(`${block.section}|${block.text}`),
-      text: block.text,
-      kind,
+      id: hashString(id),
+      text,
+      kind: preferred ? 'preferred' : 'required',
       categories,
-      evidence: { text: block.text, source: descriptionSource, location: `Section "${block.section}"` },
+      evidence: { text, source: descriptionSource, location },
     })
+  }
+  for (const item of read) {
+    const { block, section } = item
+    if (section === 'required' || section === 'preferred') {
+      for (const text of requirementTexts(item)) {
+        const preferred = section === 'preferred' || PREFERRED_MARKER.test(text) || hasPreferredLabel(text)
+        addQualification(`${block.section}|${text}`, text, preferred, requirementLocation(item, snapshot.descriptionLocation))
+      }
+      continue
+    }
+    for (const sentence of item.requirementSentences) {
+      const preferred = PREFERRED_MARKER.test(sentence) || hasPreferredLabel(sentence)
+      addQualification(`${item.heading}|${sentence}`, sentence, preferred, requirementLocation(item, snapshot.descriptionLocation))
+    }
   }
 
   // Skills: required/preferred from qualifications, everything else "mentioned".
@@ -109,9 +121,9 @@ export function buildJobExtraction(snapshot: PageSnapshot, at = snapshot.capture
   for (const q of qualifications) for (const name of findSkills(q.text)) addSkill(name, q.kind, q.evidence)
   for (const s of located) for (const name of findSkills(s.evidence.text)) addSkill(name, 'mentioned', s.evidence)
 
-  const responsibilities = blocks
-    .filter((block) => block.kind !== 'heading' && classifySection(block.section) === 'responsibilities')
-    .map((block): Evidence => ({ text: block.text, source: descriptionSource, location: `Section "${block.section}"` }))
+  const responsibilities = read
+    .filter((item) => item.section === 'responsibilities')
+    .map(({ block, heading }): Evidence => ({ text: block.text, source: descriptionSource, location: `Section "${heading}"` }))
 
   // Work authorization statements from the description and visible form questions.
   const authorizationStatements: Evidence[] = located
