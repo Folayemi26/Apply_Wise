@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { type BrowserContext, test as base, chromium, type Page, type Worker } from '@playwright/test'
 
-const EXTENSION_PATH = path.resolve(import.meta.dirname, '../dist-e2e')
+// The store images (npm run store:assets) load a build without a backend from another folder.
+const EXTENSION_PATH = path.resolve(import.meta.dirname, '..', process.env.APPLYWISE_EXTENSION_DIR ?? 'dist-e2e')
 
 export async function launchWithExtension(userDataDir: string): Promise<BrowserContext> {
   return chromium.launchPersistentContext(userDataDir, {

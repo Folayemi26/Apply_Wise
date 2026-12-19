@@ -8,10 +8,12 @@ classifies work-authorization language, compares the role against an optional
 profile and saved resumes, builds an application checklist, and tracks saved
 opportunities.
 
-**Current state: Milestones 1–6 of 7 complete; Milestone 7 (quality and
-release) is in progress, with automated checks on GitHub, accessibility
-(WCAG 2.2 AA, see [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)), and the security
-and privacy review (see [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)) done.** This document describes both
+**Current state: all 7 milestones complete. Version 1.0.0 is ready for the
+Chrome Web Store as a local-only build (see [Release build](#release-build)),
+with automated checks on GitHub, accessibility (WCAG 2.2 AA, see
+[`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md)), and a security and privacy review
+(see [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)). Submitting it is the
+owner's step ([`docs/RELEASE-CHECKLIST.md`](RELEASE-CHECKLIST.md)).** This document describes both
 what exists today and the planned design. Every component below is tagged with
 one of these statuses:
 
@@ -544,6 +546,7 @@ background.
 | `src/app/popup`, `src/app/sidepanel` | Entry points and screens; side panel sections, settings, profile, and saved job views | ✅ |
 | `src/app/background` | Service worker: side panel behavior, store hydration | ✅ |
 | `src/app/content` | Content script injected on demand; capture and SPA navigation reports | ✅ |
+| `src/app/privacy` | Privacy policy page, rendered from `PRIVACY.md` | ✅ |
 | `src/components/ui` | shadcn/ui primitives | ✅ |
 | `src/components` | Shared feature components (evidence, badges, states, consent) | ✅ |
 | `src/domain` | Zod schemas and types: evidence, job, sponsorship, settings, messages, profile, eligibility, resume, saved job | ✅ |
@@ -563,7 +566,8 @@ background.
 | `fixtures/pages` | Synthetic job pages for each supported platform | ✅ |
 | `fixtures/resumes` | Synthetic resume files: valid, scanned, encrypted, corrupted, empty, and unsupported | ✅ |
 | `e2e` | Playwright tests that load the built extension against fixture pages | ✅ |
-| `scripts` | Build helpers (icon generation, resume fixture generation) | ✅ |
+| `scripts` | Build helpers (icon generation, resume fixture generation), store packaging and its checks, store image capture | ✅ |
+| `store` | Chrome Web Store images and the Playwright capture that makes them | ✅ |
 
 ## Data model (summary)
 
@@ -648,6 +652,31 @@ open, opening fails with `DatabaseBusyError` (shown as "close other ApplyWise
 pages") instead of waiting forever. When another context needs to upgrade or
 delete the database, the `blocking` handler closes this page's connection.
 
+## Release build
+
+Status: ✅ implemented (Milestone 7).
+
+- **Local-only.** The store version has no backend. `npm run package`
+  (`scripts/package.mjs`) clears `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_ANON_KEY` for its build, so `env.backendConfigured` is
+  false: Settings has no AI section, the consent screen says nothing is
+  sent, and the CSP's `connect-src` is `'self'` only.
+- **Checks before zipping.** `releaseProblems` (`scripts/release-checks.mjs`)
+  rejects a build whose manifest version differs from `package.json`, that
+  asks for site access at install, has extra permissions, a `key`, or a
+  setting that lets websites message it, whose CSP allows a backend or outside scripts,
+  or that contains source maps, environment files, or a backend address. The
+  zip (release/applywise-<version>.zip) uses fixed file dates, so packaging
+  the same code in the same folder again gives a byte-identical zip. (The
+  bundler's chunk file names depend on the folder, so a checkout elsewhere
+  gives the same code under different names.)
+- **Store images.** `npm run store:assets` builds the extension like the
+  store version but with site access (in its own build folder, never uploaded), then
+  `store/capture.spec.ts` drives it over the fixture pages and composes the
+  1280×800 screenshots and the 440×280 promo tile (`store/compose.ts`).
+- **Listing.** The text, permission justifications, and privacy answers are
+  in [`docs/STORE-LISTING.md`](STORE-LISTING.md).
+
 ## Milestones
 
 | # | Milestone | Done when | Status |
@@ -658,4 +687,4 @@ delete the database, the `blocking` handler closes this page's connection.
 | 4 | Applicant profiles | Optional profile with skippable sensitive fields; deterministic eligibility engine with reasoning; recommendation + disclaimer | ✅ Done |
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
-| 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | 🚧 In progress (CI, accessibility, security and privacy done) |
+| 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | ✅ Done (store submission is the owner's step) |
