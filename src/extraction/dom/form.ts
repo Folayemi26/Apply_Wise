@@ -53,11 +53,72 @@ function hintFor(control: Control, doc: Document): string | null {
   return hint && inlineText(hint) ? inlineText(hint).slice(0, 300) : null
 }
 
-function requirementOf(control: Control, label: string): RequirementLevel {
+/** A required mark at the end of a label: "*", Lever's "✱", or "(required)". */
+const REQUIRED_LABEL = /[*✱]\s*$|\(required\)/i
+/** A marker element's text: an asterisk, or the word "required". */
+const MARKER_TEXT = /^\(?(?:[*✱]|required)\)?$/i
+/**
+ * Equal-opportunity self-identification questions. US employers must keep these voluntary,
+ * so an unmarked one is never required.
+ */
+const SELF_ID_LABEL =
+  /\b(?:gender|sex|sexual orientation|race|racial|ethnicity|ethnic|hispanic|latin[oax]|veteran|disabilit(?:y|ies)|transgender|pronouns)\b/i
+/** A heading over a part of the form that says its questions are voluntary. */
+const VOLUNTARY_HEADING = /voluntary|self[- ]identif|optional|equal (?:employment|opportunity)|\bEEO\b/i
+
+const FIELD_CONTAINER = '.field, [class*="field" i], .application-question, [class*="question" i], li, fieldset'
+
+/** The field's own wrapper, if it holds no other question. */
+function ownContainer(control: Control): Element | null {
+  const container = control.closest(FIELD_CONTAINER)
+  if (!container) return null
+  const keys = new Set(
+    Array.from(container.querySelectorAll<Control>('input, textarea, select'))
+      .filter((c) => !(c instanceof HTMLInputElement && c.type === 'hidden'))
+      .map((c) => c.name || c.id || c),
+  )
+  return keys.size === 1 ? container : null
+}
+
+/** A class that names the required state ("required", Ashby's "_required_1x2y"), not "not-required". */
+const REQUIRED_CLASS = /(?:^|\s)_?required(?:$|[\s_-])/i
+
+/**
+ * A required mark the label's text doesn't carry: a marker element ("*" or "required" in an
+ * element whose class says required or asterisk), or a label whose class says required and
+ * whose asterisk is drawn by CSS.
+ */
+function markedByElement(control: Control, doc: Document): boolean {
+  const labels = control.id ? Array.from(doc.querySelectorAll(`label[for="${attr(control.id)}"]`)) : []
+  const container = ownContainer(control)
+  if (labels.some((label) => REQUIRED_CLASS.test(label.getAttribute('class') ?? ''))) return true
+  for (const scope of [...labels, ...(container ? [container] : [])]) {
+    for (const marker of scope.querySelectorAll('[class*="required" i], [class*="asterisk" i], abbr[title*="required" i]')) {
+      if (marker === control) continue
+      if (MARKER_TEXT.test(cleanText(marker.textContent)) || /required/i.test(marker.getAttribute('title') ?? '')) return true
+      const isQuestion = marker.matches('label, legend, [class*="label" i], [class*="title" i]')
+      if (isQuestion && REQUIRED_CLASS.test(marker.getAttribute('class') ?? '')) return true
+    }
+  }
+  return false
+}
+
+function requirementOf(control: Control, label: string, doc: Document): RequirementLevel {
   if (control.required || control.getAttribute('aria-required') === 'true') return 'required'
-  if (/\*\s*$|\(required\)/i.test(label)) return 'required'
+  if (REQUIRED_LABEL.test(label) || markedByElement(control, doc)) return 'required'
   if (/\(optional\)/i.test(label)) return 'optional'
   return 'unknown'
+}
+
+/** The text of the last heading or legend before `control` inside `root`. */
+function headingBefore(control: Control, root: ParentNode): string {
+  let last = ''
+  for (const heading of root.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, [role="heading"]')) {
+    if (heading.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING || heading.contains(control)) {
+      last = inlineText(heading)
+    } else break
+  }
+  return last
 }
 
 function kindOf(control: Control): FormFieldKind {
@@ -104,6 +165,9 @@ function groupLabel(control: HTMLInputElement, doc: Document): string {
 export function scanForm(root: ParentNode, doc: Document): FormField[] {
   const fields: FormField[] = []
   const seenGroups = new Set<string>()
+  // Set when any field, contact fields included, carries a required mark. On such a form an
+  // unmarked field is one the employer chose not to mark, so it isn't required.
+  let formMarksRequired = false
 
   for (const control of root.querySelectorAll<Control>('input, textarea, select')) {
     if (fields.length >= MAX_FIELDS) break
@@ -126,7 +190,9 @@ export function scanForm(root: ParentNode, doc: Document): FormField[] {
     }
 
     const label = isChoice ? groupLabel(control as HTMLInputElement, doc) || labelFor(control, doc) : labelFor(control, doc)
-    if (!label || SENSITIVE_FIELD.test(label) || CONTACT_FIELD.test(label.replace(/\*\s*$/, '').trim())) continue
+    let required = requirementOf(control, label, doc)
+    if (required === 'required') formMarksRequired = true
+    if (!label || SENSITIVE_FIELD.test(label) || CONTACT_FIELD.test(label.replace(/[*✱]\s*$/, '').trim())) continue
     if (SENSITIVE_FIELD.test(control.name ?? '') || SENSITIVE_FIELD.test(control.id ?? '')) continue
 
     let options: string[] = []
@@ -140,16 +206,21 @@ export function scanForm(root: ParentNode, doc: Document): FormField[] {
       )
     }
 
+    if (required === 'unknown' && (SELF_ID_LABEL.test(label) || VOLUNTARY_HEADING.test(headingBefore(control, root)))) {
+      required = 'optional'
+    }
+
     const maxLength = 'maxLength' in control && control.maxLength > 0 ? control.maxLength : null
     fields.push({
       label: label.slice(0, 500),
       kind: kindOf(control),
-      required: requirementOf(control, label),
+      required,
       accept: control instanceof HTMLInputElement && control.type === 'file' ? control.accept || null : null,
       maxLength,
       options: options.slice(0, MAX_OPTIONS),
       hint: hintFor(control, doc),
     })
   }
-  return fields
+  if (!formMarksRequired) return fields
+  return fields.map((field) => (field.required === 'unknown' ? { ...field, required: 'optional' } : field))
 }

@@ -11,11 +11,12 @@ const YOU = "you(?:'|’)?ll|you will|you'd|you would"
 
 // Order matters: the first match wins.
 // - "Preferred qualifications" must match preferred before required.
-// - "What's in it for you" is benefits, before any "you" heading reads as the candidate.
+// - "What's in it for you" and "Why you'll love working here" are benefits, before any "you" heading reads as the candidate.
+// - "What we hope you have" is preferred, before "you have" reads as required.
 // - "Requirements for the role" must match required before "the role" reads as responsibilities.
 const SECTION_PATTERNS: [SectionKind, RegExp][] = [
-  ['preferred', /prefer|nice[- ]to[- ]have|bonus|\bideally\b|\bplus\b|\bpluses\b|desired|desirable|additional qualifications|good to have|stand out/i],
-  ['benefits', /benefit|perks|what we offer|compensation|\bpay\b|salary|why (?:join|work)|in it for you|what you(?:'|’)?ll get|what you get|we offer/i],
+  ['preferred', /prefer|nice[- ]to[- ]have|bonus|\bideally\b|\bplus\b|\bpluses\b|desired|desirable|additional qualifications|good to have|stand out|\bhope\b/i],
+  ['benefits', /benefit|perks|what we offer|compensation|\bpay\b|salary|why (?:join|work)|why you(?:'|’)?ll love|love (?:working|it) here|in it for you|what you(?:'|’)?ll get|what you get|we offer/i],
   ['application', /how to apply|application (?:process|instructions|materials|requirements)|to apply|next steps/i],
   ['required', /requirement|qualifications|\brequired\b|must[- ]haves?|about you|your (?:background|profile|skills|experience|qualifications|toolkit)|candidate profile/i],
   ['responsibilities', new RegExp(

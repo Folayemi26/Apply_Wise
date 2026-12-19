@@ -102,7 +102,9 @@ describe('Greenhouse adapter', () => {
       'Which office would you prefer?',
     ])
     expect(form[0]).toMatchObject({ kind: 'file', required: 'required', accept: '.pdf,.doc,.docx' })
-    expect(form[2]).toMatchObject({ kind: 'file', required: 'unknown' })
+    // The form marks required fields with "*", so the unmarked ones aren't required.
+    expect(form[2]).toMatchObject({ kind: 'file', required: 'optional' })
+    expect(form[3]).toMatchObject({ label: 'LinkedIn Profile', required: 'optional' })
     expect(form[4]).toMatchObject({ required: 'optional' })
     expect(form[6]).toMatchObject({ kind: 'select', options: ['Yes', 'No'] })
     expect(form[7]).toMatchObject({ kind: 'textarea', required: 'required', hint: 'Maximum 250 words.' })

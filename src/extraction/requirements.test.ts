@@ -43,9 +43,13 @@ describe('section headings', () => {
     ['Ideally', 'preferred'],
     ['Ideally, you have', 'preferred'],
     ['Bonus points', 'preferred'],
+    ['What we hope you have:', 'preferred'],
+    ["We hope you'll bring", 'preferred'],
     // Not the candidate.
     ["What's in it for you", 'benefits'],
     ["What you'll get", 'benefits'],
+    ["Why you'll love working here:", 'benefits'],
+    ['Why you’ll love working here', 'benefits'],
     ["What you'll do", 'responsibilities'],
     ["You'll be responsible for", 'responsibilities'],
     ['About the internship', 'responsibilities'],
@@ -266,5 +270,36 @@ describe('postings without a "Requirements" heading', () => {
       const page = document.body.textContent!.replace(/\s+/g, ' ')
       for (const q of job.qualifications) expect(page, `${file}: ${q.text}`).toContain(q.evidence.text)
     }
+  })
+})
+
+describe('a Greenhouse posting with "What we hope you have" and a self-identification form', () => {
+  const html = readFileSync(path.resolve(import.meta.dirname, '../../fixtures/pages/forms/greenhouse-self-id.html'), 'utf8')
+  const job = extractHtml(html, 'https://job-boards.greenhouse.io/harborlightfund/jobs/5550001')
+
+  it('reads "What we hope you have" as preferred and the perks as neither', () => {
+    expect(listed(job)).toEqual([
+      "required: A bachelor's degree in Computer Science or a related field, completed by June 2027",
+      'required: Experience writing production-quality code in Python or TypeScript',
+      'required: Clear communication skills and a collaborative approach',
+      'preferred: Exposure to cloud platforms, distributed systems, or event-driven architectures',
+      'preferred: Experience with relational or NoSQL databases, API design, or CI/CD pipelines',
+      'preferred: Interest in LLMs or applying AI to practical problems',
+    ])
+  })
+
+  it('reads the unmarked and voluntary questions as not required', () => {
+    expect(job.applicationForm!.map((field) => `${field.label}: ${field.required}`)).toEqual([
+      'LinkedIn Profile*: required',
+      'Website: optional',
+      'Do you require any employment authorization sponsorship now or in the future?*: required',
+      "Can you share a time when you've helped someone recently, big or small?: optional",
+      'What is your gender?: optional',
+      'What is your ethnicity?: optional',
+      'Veteran Status: optional',
+      'I have a physical disability: optional',
+    ])
+    // Nothing the applicant entered is captured.
+    expect(JSON.stringify(job.applicationForm)).not.toMatch(/Ada|linkedin\.com/)
   })
 })

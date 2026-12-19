@@ -26,7 +26,7 @@ const KIND_ICONS: Record<ChecklistKind, ReactNode> = {
 
 const REQUIREMENT_LABELS: Record<RequirementLevel, string> = {
   required: 'Required',
-  optional: 'Optional',
+  optional: 'Not required',
   conditional: 'Conditional',
   unknown: 'Unclear',
 }

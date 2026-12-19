@@ -143,7 +143,13 @@ Step by step, with the code that owns each step:
      `collectBlocks` turns the description into text blocks, and the JSON-LD
      description replaces it when it is meaningfully longer. `scanForm`
      (`src/extraction/dom/form.ts`) reads application question **labels only**
-     and skips sensitive and contact fields.
+     and skips sensitive and contact fields. Each question is required when it
+     carries a mark (a required attribute, `*` or `✱` at the end of its label, a
+     marker element, or a required class on its label). On a form that marks any
+     field, an unmarked question is not required. Self-identification questions
+     (gender, ethnicity, veteran status, disability) and questions under a
+     voluntary heading are not required unless marked. Otherwise the level is
+     unclear.
    - It replies with a plain-data `PageSnapshot`.
 5. **Validate and extract (back in the extension page).** `captureTab`
    validates the snapshot with `PageSnapshotSchema.parse` (Zod; page data is
@@ -742,4 +748,4 @@ Status: ✅ implemented (Milestone 7).
 | 5 | Resume intelligence | PDF/DOCX upload, parsing, section detection, multi-version management, keyword coverage, explainable recommendation, truthful suggestions, opt-in AI feedback | ✅ Done (AI resume feedback not yet live-verified 🧪) |
 | 6 | Application tracker | Saved jobs with statuses, deadlines, notes, search/sort/filter, checklist completion, change detection on revisit | ✅ Done |
 | 7 | Quality and release | Accessibility pass, security review, privacy policy, store listing prep, CI | ✅ Done (store submission is the owner's step) |
-| 8 | Extraction accuracy | Requirements found without a "Requirements" heading (8.1) | 🚧 In progress (8.1 done) |
+| 8 | Extraction accuracy | Requirements found without a "Requirements" heading (8.1); not-required form questions and "What we hope you have" headings (8.2) | 🚧 In progress (8.1 and 8.2 done) |
