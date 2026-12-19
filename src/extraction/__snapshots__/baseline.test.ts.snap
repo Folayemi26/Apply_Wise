@@ -1,0 +1,502 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`extraction baseline for the original fixtures > ashby-research 1`] = `
+{
+  "authorization": [
+    "Because this role involves export-controlled technology (ITAR), applicants must be U.S. citizens or lawful permanent residents.",
+  ],
+  "fields": {
+    "deadline": "2026-12-01",
+    "duration": "10 weeks",
+    "education": {
+      "currentlyEnrolled": true,
+      "fields": [
+        "Computer Science",
+        "Electrical Engineering",
+      ],
+      "levels": [
+        "master",
+        "doctorate",
+      ],
+    },
+    "employmentType": "Internship",
+    "experience": null,
+    "gpa": null,
+    "graduation": null,
+    "salary": {
+      "max": 9000,
+      "min": 8000,
+      "period": "month",
+      "text": "$8K – $9K",
+    },
+    "startDate": null,
+    "workArrangement": "remote",
+  },
+  "missing": [
+    "Start date",
+  ],
+  "qualifications": [
+    {
+      "categories": [
+        "education",
+      ],
+      "kind": "required",
+      "location": "Section "You might be a fit if you"",
+      "text": "Are pursuing a PhD or Master's degree in Computer Science or Electrical Engineering",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "You might be a fit if you"",
+      "text": "Have published research in machine learning or computer vision",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "You might be a fit if you"",
+      "text": "Are fluent in Python and PyTorch",
+    },
+    {
+      "categories": [
+        "experience",
+      ],
+      "kind": "preferred",
+      "location": "Section "Nice to have"",
+      "text": "Experience with CUDA or distributed training",
+    },
+    {
+      "categories": [
+        "authorization",
+      ],
+      "kind": "required",
+      "location": "Section "Eligibility"",
+      "text": "Because this role involves export-controlled technology (ITAR), applicants must be U.S. citizens or lawful permanent residents.",
+    },
+  ],
+  "responsibilities": [
+    "Cobalt Aerospace builds autonomous flight software. This 10-week summer internship focuses on computer vision for satellite imagery.",
+  ],
+  "skills": [
+    "Computer Vision:required",
+    "Machine Learning:required",
+    "PyTorch:required",
+    "Python:required",
+  ],
+}
+`;
+
+exports[`extraction baseline for the original fixtures > generic-careers 1`] = `
+{
+  "authorization": [
+    "Applicants must be authorized to work in the U.S.",
+  ],
+  "fields": {
+    "deadline": null,
+    "duration": null,
+    "education": {
+      "currentlyEnrolled": true,
+      "fields": [],
+      "levels": [
+        "bachelor",
+      ],
+    },
+    "employmentType": "Internship",
+    "experience": null,
+    "gpa": null,
+    "graduation": null,
+    "salary": null,
+    "startDate": null,
+    "workArrangement": null,
+  },
+  "missing": [
+    "Location",
+    "Work arrangement (remote, hybrid, on-site)",
+    "Application deadline",
+    "Salary or pay range",
+    "Start date",
+    "Internship duration",
+  ],
+  "qualifications": [
+    {
+      "categories": [
+        "education",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "Enrolled in an undergraduate design, HCI, or related program",
+    },
+    {
+      "categories": [
+        "other",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "A portfolio that shows your process",
+    },
+    {
+      "categories": [
+        "authorization",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "Applicants must be authorized to work in the U.S.",
+    },
+  ],
+  "responsibilities": [
+    "Prototype new onboarding flows in Figma",
+    "Run usability sessions with customers",
+  ],
+  "skills": [
+    "Figma:mentioned",
+  ],
+}
+`;
+
+exports[`extraction baseline for the original fixtures > greenhouse-intern 1`] = `
+{
+  "authorization": [
+    "Candidates must be currently authorized to work in the United States.",
+    "Northwind Robotics is unable to sponsor or take over sponsorship of an employment visa (for example, H-1B) now or in the future.",
+    "This position is not eligible for CPT.",
+    "Are you legally authorized to work in the United States?*",
+    "Will you now or in the future require sponsorship for employment visa status (e.g., H-1B visa status)?*",
+  ],
+  "fields": {
+    "deadline": "2027-01-31",
+    "duration": "12 weeks",
+    "education": {
+      "currentlyEnrolled": true,
+      "fields": [
+        "Computer Science",
+        "Computer Engineering",
+      ],
+      "levels": [
+        "bachelor",
+        "master",
+      ],
+    },
+    "employmentType": "Internship",
+    "experience": null,
+    "gpa": {
+      "kind": "required",
+      "minimum": 3,
+      "scale": 4,
+    },
+    "graduation": {
+      "earliest": "2027-12",
+      "latest": "2028-06",
+    },
+    "salary": {
+      "max": 52,
+      "min": 45,
+      "period": "hour",
+      "text": "$45 - $52",
+    },
+    "startDate": "June 2027",
+    "workArrangement": "hybrid",
+  },
+  "missing": [],
+  "qualifications": [
+    {
+      "categories": [
+        "education",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Currently pursuing a Bachelor's or Master's degree in Computer Science, Computer Engineering, or a related field",
+    },
+    {
+      "categories": [
+        "graduation",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Expected graduation between December 2027 and June 2028",
+    },
+    {
+      "categories": [
+        "gpa",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Minimum cumulative GPA of 3.0/4.0",
+    },
+    {
+      "categories": [
+        "education",
+        "experience",
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Experience with Python, Java, or C++ through coursework or projects",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Familiarity with Git and Linux",
+    },
+    {
+      "categories": [
+        "experience",
+        "skill",
+      ],
+      "kind": "preferred",
+      "location": "Section "Preferred qualifications"",
+      "text": "Experience with Docker or Kubernetes",
+    },
+    {
+      "categories": [
+        "education",
+        "skill",
+      ],
+      "kind": "preferred",
+      "location": "Section "Preferred qualifications"",
+      "text": "Coursework in distributed systems or robotics",
+    },
+  ],
+  "responsibilities": [
+    "Join the Fleet Software team for a 12-week internship starting in June 2027. You will ship production code that coordinates hundreds of robots. This is a hybrid role with three days per week on-site in Boston.",
+    "Build services in Python and Go that schedule robot tasks",
+    "Write unit tests and participate in code reviews",
+    "Present your project to engineering leadership at the end of the summer",
+  ],
+  "skills": [
+    "C++:required",
+    "Distributed Systems:preferred",
+    "Docker:preferred",
+    "Git:required",
+    "Java:required",
+    "Kubernetes:preferred",
+    "Linux:required",
+    "Python:required",
+  ],
+}
+`;
+
+exports[`extraction baseline for the original fixtures > lever-newgrad 1`] = `
+{
+  "authorization": [
+    "Harbor Analytics sponsors H-1B visas for eligible roles and supports STEM OPT extensions for qualifying graduates.",
+  ],
+  "fields": {
+    "deadline": null,
+    "duration": null,
+    "education": {
+      "currentlyEnrolled": false,
+      "fields": [
+        "Statistics",
+        "Economics",
+        "Mathematics",
+      ],
+      "levels": [
+        "bachelor",
+      ],
+    },
+    "employmentType": "Full-time",
+    "experience": {
+      "kind": "preferred",
+      "minYears": 1,
+    },
+    "gpa": null,
+    "graduation": {
+      "earliest": null,
+      "latest": "2027-06",
+    },
+    "salary": {
+      "max": 95000,
+      "min": 85000,
+      "period": "year",
+      "text": "$85,000 - $95,000",
+    },
+    "startDate": null,
+    "workArrangement": "onsite",
+  },
+  "missing": [
+    "Application deadline",
+  ],
+  "qualifications": [
+    {
+      "categories": [
+        "education",
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "What we're looking for"",
+      "text": "Bachelor's degree in Statistics, Economics, Mathematics, or a related quantitative field, completed by June 2027",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "What we're looking for"",
+      "text": "Proficiency in SQL and Python (Pandas)",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "What we're looking for"",
+      "text": "Strong written communication skills",
+    },
+    {
+      "categories": [
+        "experience",
+        "skill",
+      ],
+      "kind": "preferred",
+      "location": "Section "What we're looking for"",
+      "text": "1+ years of experience with data visualization tools such as Tableau or Power BI is a plus",
+    },
+  ],
+  "responsibilities": [
+    "Build dashboards in Tableau that track staffing forecasts",
+    "Write SQL queries against our Snowflake warehouse",
+    "Present findings to hospital partners",
+  ],
+  "skills": [
+    "Data Visualization:preferred",
+    "Pandas:required",
+    "Power BI:preferred",
+    "Python:required",
+    "SQL:required",
+    "Snowflake:mentioned",
+    "Statistics:required",
+    "Tableau:preferred",
+    "Written Communication:required",
+  ],
+}
+`;
+
+exports[`extraction baseline for the original fixtures > linkedin-job 1`] = `
+{
+  "authorization": [],
+  "fields": {
+    "deadline": null,
+    "duration": null,
+    "education": null,
+    "employmentType": null,
+    "experience": {
+      "kind": "required",
+      "minYears": 2,
+    },
+    "gpa": null,
+    "graduation": null,
+    "salary": null,
+    "startDate": null,
+    "workArrangement": "remote",
+  },
+  "missing": [
+    "Employment type",
+    "Application deadline",
+    "Salary or pay range",
+    "Education requirements",
+  ],
+  "qualifications": [
+    {
+      "categories": [
+        "experience",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "2+ years of professional backend experience",
+    },
+    {
+      "categories": [
+        "experience",
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "Requirements"",
+      "text": "Experience with PostgreSQL and AWS",
+    },
+  ],
+  "responsibilities": [
+    "Design REST APIs in Node.js and TypeScript",
+  ],
+  "skills": [
+    "AWS:required",
+    "Node.js:mentioned",
+    "PostgreSQL:required",
+    "REST APIs:mentioned",
+    "TypeScript:mentioned",
+  ],
+}
+`;
+
+exports[`extraction baseline for the original fixtures > workday-job 1`] = `
+{
+  "authorization": [
+    "Summit Mutual will not sponsor applicants for work visa status for this position.",
+  ],
+  "fields": {
+    "deadline": null,
+    "duration": "10 weeks",
+    "education": {
+      "currentlyEnrolled": true,
+      "fields": [
+        "Finance",
+        "Accounting",
+        "Economics",
+      ],
+      "levels": [
+        "bachelor",
+      ],
+    },
+    "employmentType": "Internship, Full-time",
+    "experience": null,
+    "gpa": null,
+    "graduation": null,
+    "salary": null,
+    "startDate": "Summer 2027",
+    "workArrangement": null,
+  },
+  "missing": [
+    "Company",
+    "Work arrangement (remote, hybrid, on-site)",
+    "Application deadline",
+    "Salary or pay range",
+  ],
+  "qualifications": [
+    {
+      "categories": [
+        "education",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "Pursuing a bachelor's degree in Finance, Accounting, or Economics",
+    },
+    {
+      "categories": [
+        "skill",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "Advanced Excel skills",
+    },
+    {
+      "categories": [
+        "authorization",
+      ],
+      "kind": "required",
+      "location": "Section "Qualifications"",
+      "text": "Summit Mutual will not sponsor applicants for work visa status for this position.",
+    },
+  ],
+  "responsibilities": [
+    "Summit Mutual is seeking a Finance Intern for a 10-week program in our Hartford office.",
+  ],
+  "skills": [
+    "Excel:required",
+  ],
+}
+`;
