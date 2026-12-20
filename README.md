@@ -30,7 +30,7 @@ Version 1.0.0, the Chrome Web Store version, works entirely in your browser: no 
 
 ## Status
 
-Version 1.0.0 is complete and ready to submit to the Chrome Web Store ([`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md)). The code also includes optional AI job analysis and resume feedback through a Supabase backend; they are off in the store version and have been tested only against a fake backend. Work now continues on extraction accuracy (milestone 8). The milestones and design are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Version 1.0.0 is complete and ready to submit to the Chrome Web Store ([`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md)). The code also includes optional AI job analysis and resume feedback through a Supabase backend; they are off in the store version and have been tested only against a fake backend. Work now continues on extraction accuracy (milestone 8) and the resume experience (milestone 9). The milestones and design are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Try it locally
 
