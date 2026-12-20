@@ -11,4 +11,4 @@ const root = path.resolve(import.meta.dirname, '..')
 const run = (command, env = {}) => execSync(command, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } })
 
 run('npx vite build --mode e2e --outDir dist-store', { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' })
-run('npx playwright test -c playwright.store.config.ts', { APPLYWISE_EXTENSION_DIR: 'dist-store' })
+run('npx playwright test -c playwright.store.config.ts store/capture.spec.ts', { APPLYWISE_EXTENSION_DIR: 'dist-store' })

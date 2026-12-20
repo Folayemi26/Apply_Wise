@@ -632,8 +632,8 @@ background.
 | `fixtures/pages` | Synthetic job pages for each supported platform | ✅ |
 | `fixtures/resumes` | Synthetic resume files: valid, scanned, encrypted, corrupted, empty, and unsupported | ✅ |
 | `e2e` | Playwright tests that load the built extension against fixture pages | ✅ |
-| `scripts` | Build helpers (icon generation, resume fixture generation), store packaging and its checks, store image capture | ✅ |
-| `store` | Chrome Web Store images and the Playwright capture that makes them | ✅ |
+| `scripts` | Build helpers (icon generation, resume fixture generation), store packaging and its checks, store image and README demo capture | ✅ |
+| `store` | Chrome Web Store images, plus the Playwright captures that make them and the README demo | ✅ |
 
 ## Data model (summary)
 
