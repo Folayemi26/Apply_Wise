@@ -72,41 +72,44 @@ export function ResumeSection() {
           action={!loading && <Badge variant="violet">{`${resumes.length} of ${MAX_RESUMES}`}</Badge>}
         />
 
-        <div
-          className={
-            hasResumes
-              ? 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed px-4 py-3'
-              : 'border-highlight-border space-y-3 rounded-2xl border-2 border-dashed px-4 py-5 text-center'
-          }
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="Resume file"
-            data-testid="resume-file-input"
-            onChange={async (event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) await upload(file)
-            }}
-          />
-          <Button variant={hasResumes ? 'soft' : 'default'} size={hasResumes ? 'sm' : 'default'} onClick={() => inputRef.current?.click()} disabled={reading !== null || full}>
-            <FileUp /> {hasResumes ? 'Upload another version' : 'Upload resume'}
-          </Button>
-          <p className={hasResumes ? 'text-muted-foreground min-w-0 flex-1 text-[12px] leading-snug' : 'text-muted-foreground text-[12.5px] leading-snug'}>
-            {full
-              ? `You have ${MAX_RESUMES} versions. Delete one to add another.`
-              : `PDF or DOCX, up to ${MAX_RESUME_BYTES / 1024 / 1024} MB. Scanned or image-only PDFs can't be read.`}
-          </p>
-          {reading && (
-            <p role="status" className="basis-full text-[13px] font-medium">
-              Reading {reading}…
+        {/* Hidden until the stored versions load, so it doesn't flash the empty-state upload panel first. */}
+        {!loading && (
+          <div
+            className={
+              hasResumes
+                ? 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed px-4 py-3'
+                : 'border-highlight-border space-y-3 rounded-2xl border-2 border-dashed px-4 py-5 text-center'
+            }
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="Resume file"
+              data-testid="resume-file-input"
+              onChange={async (event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) await upload(file)
+              }}
+            />
+            <Button variant={hasResumes ? 'soft' : 'default'} size={hasResumes ? 'sm' : 'default'} onClick={() => inputRef.current?.click()} disabled={reading !== null || full}>
+              <FileUp /> {hasResumes ? 'Upload another version' : 'Upload resume'}
+            </Button>
+            <p className={hasResumes ? 'text-muted-foreground min-w-0 flex-1 text-[12px] leading-snug' : 'text-muted-foreground text-[12.5px] leading-snug'}>
+              {full
+                ? `You have ${MAX_RESUMES} versions. Delete one to add another.`
+                : `PDF or DOCX, up to ${MAX_RESUME_BYTES / 1024 / 1024} MB. Scanned or image-only PDFs can't be read.`}
             </p>
-          )}
-        </div>
+            {reading && (
+              <p role="status" className="basis-full text-[13px] font-medium">
+                Reading {reading}…
+              </p>
+            )}
+          </div>
+        )}
 
         <p className="text-muted-foreground flex items-center gap-1.5 text-[12.5px]">
           <Lock className="size-3.5 shrink-0" aria-hidden /> Your files and their text are stored only in this browser. Nothing is sent anywhere.
