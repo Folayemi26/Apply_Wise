@@ -15,7 +15,8 @@
     "check": "npm run typecheck && npm test && npm run test:e2e",
     "build:e2e": "vite build --mode e2e",
     "package": "node scripts/package.mjs",
-    "store:assets": "node scripts/store-assets.mjs"
+    "store:assets": "node scripts/store-assets.mjs",
+    "demo:video": "node scripts/demo-video.mjs"
   },
   "repository": {
     "type": "git",

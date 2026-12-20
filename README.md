@@ -4,7 +4,9 @@
 
 ApplyWise is a Chrome extension for international students and early-career applicants. It reads the job posting you have open and tells you what it actually asks for, including what it says about work authorization and visa sponsorship, with the quote behind every answer.
 
-![ApplyWise's side panel next to a job posting, showing a job brief with the pay and deadline](store/screenshots/1-overview.png)
+[![A 35-second demo of ApplyWise on a sample job posting: scanning it, the job brief, eligibility, the resume skill match, the checklist, and saved jobs](docs/images/demo.gif)](docs/images/demo.mp4)
+
+<sub>The demo uses a made-up posting. Click it for the sharper MP4.</sub>
 
 ## What it does
 
@@ -62,6 +64,7 @@ The ApplyWise card should show no **Errors** button. After pulling new code, run
 | `npm run check` | All of the above |
 | `npm run package` | Builds the local-only store version, checks it, and zips it to `release/` |
 | `npm run store:assets` | Remakes the store screenshots and promo tile in `store/` |
+| `npm run demo:video` | Remakes the README demo in `docs/images/` (needs ffmpeg) |
 
 Run `npx playwright install chromium` once before the browser tests. They serve the synthetic pages in [`fixtures/pages`](fixtures/pages) at real job-board addresses and use a fake backend, so no real site or AI service is contacted. GitHub Actions runs the same checks on every pull request and every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
@@ -72,7 +75,7 @@ src/        The extension: popup, side panel, content script, extraction, rules,
 supabase/   Optional AI backend (Edge Functions)
 e2e/        Playwright browser tests
 fixtures/   Synthetic job pages and resume files for tests
-store/      Chrome Web Store images and the script that makes them
+store/      Chrome Web Store images, the README demo, and the scripts that make them
 scripts/    Icon and fixture generators, store packaging
 docs/       Features, architecture, accessibility, security review, store listing, release checklist
 ```
